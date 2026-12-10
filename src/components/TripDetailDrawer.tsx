@@ -1,0 +1,1019 @@
+"use client";
+
+import Image from "next/image";
+import { useEffect, useState } from "react";
+import {
+  AlertTriangle,
+  BedDouble,
+  Bookmark,
+  Calendar,
+  Check,
+  CheckCircle2,
+  ClipboardCheck,
+  ExternalLink,
+  Link2,
+  MapPin,
+  MessageSquare,
+  Plane,
+  ShieldCheck,
+  Star,
+  Utensils,
+  X,
+} from "lucide-react";
+import { RouteArcPreview } from "@/components/RouteArcPreview";
+import { formatMoney } from "@/lib/currency";
+import {
+  buildBookingHotelUrl,
+  buildGoogleFlightsUrl,
+  buildGoogleHotelsUrl,
+  buildGoogleMapsFoodUrl,
+  buildSkyscannerUrl,
+  buildTheForkUrl,
+} from "@/lib/deepLinks";
+import { formatDisplayDate } from "@/lib/searchEngine";
+import { buildWhatsAppSummary } from "@/lib/shareState";
+import type {
+  Currency,
+  DestinationMatch,
+  FlightLegOption,
+  FlightPairing,
+  HotelOption,
+  SavedChecklistState,
+  SavedTripPlan,
+} from "@/lib/types";
+import styles from "./TripDetailDrawer.module.css";
+
+interface TripDetailDrawerProps {
+  match: DestinationMatch | null;
+  currency: Currency;
+  emptyChecklist: SavedChecklistState;
+  getSavedTrip: (
+    slug: string,
+    departDate: string,
+    returnDate: string
+  ) => SavedTripPlan | undefined;
+  initialHotelId?: string;
+  initialPairingId?: string;
+  onClose: () => void;
+  onToggleSave: (
+    match: DestinationMatch,
+    selectedPairing: FlightPairing,
+    selectedHotel: HotelOption,
+    checklist: SavedChecklistState
+  ) => void;
+  onUpdateChecklist: (
+    match: DestinationMatch,
+    selectedPairing: FlightPairing,
+    selectedHotel: HotelOption,
+    checklist: SavedChecklistState
+  ) => void;
+  onCopyShareLink: () => Promise<void>;
+}
+
+type DrawerTab = "flights" | "hotel" | "food" | "checklist";
+
+function hhmmToMins(hhmm: string): number {
+  const [h, m] = hhmm.split(":").map(Number);
+  return h * 60 + m;
+}
+
+function formatDuration(mins: number): string {
+  if (mins === 0) return "Local";
+  const h = Math.floor(mins / 60);
+  const m = mins % 60;
+  return `${h}h ${String(m).padStart(2, "0")}m`;
+}
+
+export function TripDetailDrawer(props: TripDetailDrawerProps) {
+  if (!props.match) return null;
+  const drawerKey = `${props.match.destination.slug}-${props.match.departDate}-${props.match.returnDate}`;
+  return (
+    <TripDetailDrawerInner
+      key={drawerKey}
+      {...props}
+      match={props.match}
+    />
+  );
+}
+
+function TripDetailDrawerInner({
+  match,
+  currency,
+  emptyChecklist,
+  getSavedTrip,
+  initialHotelId,
+  initialPairingId,
+  onClose,
+  onToggleSave,
+  onUpdateChecklist,
+  onCopyShareLink,
+}: Omit<TripDetailDrawerProps, "match"> & { match: DestinationMatch }) {
+  const [activeTab, setActiveTab] = useState<DrawerTab>("flights");
+  const [selectedWindowIdx, setSelectedWindowIdx] = useState(0);
+  const [selectedPairingId, setSelectedPairingId] = useState<string>(
+    () => initialPairingId || match.bestPairing.id
+  );
+  const [selectedHotelId, setSelectedHotelId] = useState<string>(
+    () => initialHotelId || match.defaultHotel.id
+  );
+  const [draftChecklists, setDraftChecklists] = useState<
+    Record<string, SavedChecklistState>
+  >({});
+  const [copiedWhatsApp, setCopiedWhatsApp] = useState(false);
+  const [copiedLink, setCopiedLink] = useState(false);
+
+  useEffect(() => {
+    function onKey(e: KeyboardEvent) {
+      if (e.key === "Escape") onClose();
+    }
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [onClose]);
+
+  const { destination } = match;
+  const activeWindow =
+    match.alternativeWindows[selectedWindowIdx] ?? match.alternativeWindows[0];
+
+  const activeDepartDate = activeWindow?.departDate ?? match.departDate;
+  const activeReturnDate = activeWindow?.returnDate ?? match.returnDate;
+  const activeNights = activeWindow?.nights ?? match.nights;
+
+  const activeWindowKey = `${activeDepartDate}::${activeReturnDate}`;
+  const savedForActiveWindow = getSavedTrip(
+    destination.slug,
+    activeDepartDate,
+    activeReturnDate
+  );
+  const activeIsSaved = Boolean(savedForActiveWindow);
+  const checklist =
+    savedForActiveWindow?.checklist ??
+    draftChecklists[activeWindowKey] ??
+    emptyChecklist;
+
+  const availablePairings =
+    selectedWindowIdx === 0 && match.alternativePairings.length > 0
+      ? match.alternativePairings
+      : activeWindow
+        ? [activeWindow.bestPairing]
+        : [match.bestPairing];
+
+  const activePairing =
+    availablePairings.find((p) => p.id === selectedPairingId) ??
+    availablePairings[0];
+
+  const activeHotel =
+    destination.hotels.find((h) => h.id === selectedHotelId) ??
+    match.defaultHotel;
+
+  const hotelTotalGbp = activeHotel.nightlyGbp * activeNights;
+  const combinedTotalGbp = activePairing.combinedFlightCostGbp + hotelTotalGbp;
+  const perPersonAvgGbp = Math.round(
+    combinedTotalGbp / Math.max(1, activePairing.legs.length)
+  );
+
+  // Compute timeline positioning across flying legs
+  const flyingLegs = activePairing.legs.filter((l) => !l.isHomeBaseZeroFlight);
+  const arrivalMinutes = flyingLegs.map((l) => hhmmToMins(l.arriveLocal));
+  const minArrival = arrivalMinutes.length ? Math.min(...arrivalMinutes) : 720;
+  const maxArrival = arrivalMinutes.length ? Math.max(...arrivalMinutes) : 720;
+  const span = Math.max(60, maxArrival - minArrival + 40);
+
+  function handleChecklistPatch(nextChecklist: SavedChecklistState) {
+    setDraftChecklists((prev) => ({
+      ...prev,
+      [activeWindowKey]: nextChecklist,
+    }));
+    onUpdateChecklist(
+      {
+        ...match,
+        departDate: activeDepartDate,
+        returnDate: activeReturnDate,
+        nights: activeNights,
+      },
+      activePairing,
+      activeHotel,
+      nextChecklist
+    );
+  }
+
+  async function handleCopyWhatsApp() {
+    const shareUrl =
+      typeof window !== "undefined" ? window.location.href : undefined;
+    const text = buildWhatsAppSummary(
+      {
+        ...match!,
+        departDate: activeDepartDate,
+        returnDate: activeReturnDate,
+        nights: activeNights,
+      },
+      activePairing,
+      activeHotel,
+      currency,
+      shareUrl
+    );
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopiedWhatsApp(true);
+      setTimeout(() => setCopiedWhatsApp(false), 2400);
+    } catch {
+      // Fallback ignored if clipboard restricted
+    }
+  }
+
+  async function handleCopyLink() {
+    await onCopyShareLink();
+    setCopiedLink(true);
+    setTimeout(() => setCopiedLink(false), 2400);
+  }
+
+  return (
+    <div
+      className={styles.backdrop}
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+    >
+      <aside
+        className={styles.drawer}
+        role="dialog"
+        aria-modal="true"
+        aria-label={`${destination.city} trip planning workbench`}
+      >
+        {/* Top Hero Header */}
+        <div className={styles.heroWrap}>
+          <Image
+            src={destination.image}
+            alt={`${destination.city}, ${destination.country}`}
+            fill
+            sizes="(max-width: 640px) 100vw, 640px"
+            className={styles.heroImg}
+          />
+          <div className={styles.heroScrim} />
+
+          <button
+            id="close-detail-drawer-btn"
+            type="button"
+            className={styles.closeBtn}
+            onClick={onClose}
+            aria-label="Close trip workbench"
+          >
+            <X size={18} />
+          </button>
+
+          <div className={styles.heroContent}>
+            <div className={styles.heroMeta}>
+              <span className={styles.heroDates}>
+                <Calendar size={13} />
+                {formatDisplayDate(activeDepartDate)} –{" "}
+                {formatDisplayDate(activeReturnDate)} · {activeNights} nights
+              </span>
+              <span className={styles.heroTemp}>
+                Avg <span className="mono">{match.monthTempC}°C</span>
+              </span>
+            </div>
+            <h2 className={styles.heroTitle}>
+              {destination.city}, {destination.country}
+            </h2>
+            <p className={styles.heroTagline}>{destination.tagline}</p>
+          </div>
+        </div>
+
+        {/* Share / Save Action Strip */}
+        <div className={styles.actionStrip}>
+          <button
+            id="copy-whatsapp-btn"
+            type="button"
+            className="btn-secondary"
+            onClick={handleCopyWhatsApp}
+          >
+            {copiedWhatsApp ? <Check size={15} /> : <MessageSquare size={15} />}
+            <span>
+              {copiedWhatsApp ? "Copied for WhatsApp!" : "Copy WhatsApp Plan"}
+            </span>
+          </button>
+
+          <button
+            id="copy-share-link-btn"
+            type="button"
+            className="btn-secondary"
+            onClick={handleCopyLink}
+          >
+            {copiedLink ? <Check size={15} /> : <Link2 size={15} />}
+            <span>{copiedLink ? "Link Copied!" : "Copy Link"}</span>
+          </button>
+
+          <button
+            id="drawer-save-trip-btn"
+            type="button"
+            className={`${styles.saveActionBtn} ${
+              activeIsSaved ? styles.saveActionBtnActive : ""
+            }`}
+            onClick={() =>
+              onToggleSave(
+                {
+                  ...match,
+                  departDate: activeDepartDate,
+                  returnDate: activeReturnDate,
+                  nights: activeNights,
+                },
+                activePairing,
+                activeHotel,
+                checklist
+              )
+            }
+          >
+            <Bookmark size={15} fill={activeIsSaved ? "currentColor" : "none"} />
+            <span>{activeIsSaved ? "Saved" : "Save Trip"}</span>
+          </button>
+        </div>
+
+        {/* Navigation Tabs */}
+        <div className={styles.tabBar} role="tablist">
+          <button
+            id="tab-flights"
+            type="button"
+            role="tab"
+            aria-selected={activeTab === "flights"}
+            className={`${styles.tabBtn} ${
+              activeTab === "flights" ? styles.tabBtnActive : ""
+            }`}
+            onClick={() => setActiveTab("flights")}
+          >
+            <Plane size={15} />
+            <span>Flights &amp; Sync</span>
+          </button>
+          <button
+            id="tab-hotel"
+            type="button"
+            role="tab"
+            aria-selected={activeTab === "hotel"}
+            className={`${styles.tabBtn} ${
+              activeTab === "hotel" ? styles.tabBtnActive : ""
+            }`}
+            onClick={() => setActiveTab("hotel")}
+          >
+            <BedDouble size={15} />
+            <span>Hotel</span>
+          </button>
+          <button
+            id="tab-food"
+            type="button"
+            role="tab"
+            aria-selected={activeTab === "food"}
+            className={`${styles.tabBtn} ${
+              activeTab === "food" ? styles.tabBtnActive : ""
+            }`}
+            onClick={() => setActiveTab("food")}
+          >
+            <Utensils size={15} />
+            <span>Food Deals ({destination.foodDeals.length})</span>
+          </button>
+          <button
+            id="tab-checklist"
+            type="button"
+            role="tab"
+            aria-selected={activeTab === "checklist"}
+            className={`${styles.tabBtn} ${
+              activeTab === "checklist" ? styles.tabBtnActive : ""
+            }`}
+            onClick={() => setActiveTab("checklist")}
+          >
+            <ClipboardCheck size={15} />
+            <span>Checklist</span>
+          </button>
+        </div>
+
+        {/* Scrollable Tab Body */}
+        <div className={styles.scrollBody}>
+          {activeTab === "flights" && (
+            <div className={styles.tabPanel}>
+              <RouteArcPreview
+                legs={activePairing.legs}
+                destination={destination}
+              />
+
+              {/* Entry / Passport info */}
+              <div className={styles.entryNote}>
+                <ShieldCheck size={16} className={styles.entryIcon} />
+                <div>
+                  <p className={styles.entryText}>{destination.entryNote}</p>
+                  {destination.meetingTip && !activePairing.sameAirport && (
+                    <p className={styles.meetingTipText}>
+                      {destination.meetingTip}
+                    </p>
+                  )}
+                </div>
+              </div>
+
+              {/* Flexible Windows Selector */}
+              {match.alternativeWindows.length > 1 && (
+                <div className={styles.block}>
+                  <h3 className={styles.blockTitle}>
+                    Best Flexible Date Windows
+                  </h3>
+                  <div className={styles.windowGrid}>
+                    {match.alternativeWindows.map((win, idx) => (
+                      <button
+                        key={`${win.departDate}-${win.returnDate}`}
+                        type="button"
+                        className={`${styles.windowCard} ${
+                          selectedWindowIdx === idx
+                            ? styles.windowCardActive
+                            : ""
+                        }`}
+                        onClick={() => {
+                          setSelectedWindowIdx(idx);
+                          const savedWin = getSavedTrip(
+                            destination.slug,
+                            win.departDate,
+                            win.returnDate
+                          );
+                          setSelectedPairingId(
+                            savedWin?.selectedPairingId ?? win.bestPairing.id
+                          );
+                          if (savedWin?.selectedHotelId) {
+                            setSelectedHotelId(savedWin.selectedHotelId);
+                          }
+                        }}
+                      >
+                        <span className={styles.windowDates}>
+                          {formatDisplayDate(win.departDate)} –{" "}
+                          {formatDisplayDate(win.returnDate)}
+                        </span>
+                        <span className={`${styles.windowPrice} mono`}>
+                          {formatMoney(win.combinedTotalGbp, currency)} total
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Flight Pairing Selector */}
+              {availablePairings.length > 1 && (
+                <div className={styles.block}>
+                  <h3 className={styles.blockTitle}>Flight Timing Pairings</h3>
+                  <div className={styles.pairingOptions}>
+                    {availablePairings.map((pairing) => (
+                      <button
+                        key={pairing.id}
+                        type="button"
+                        className={`${styles.pairingChip} ${
+                          activePairing.id === pairing.id
+                            ? styles.pairingChipActive
+                            : ""
+                        }`}
+                        onClick={() => {
+                          setSelectedPairingId(pairing.id);
+                          if (activeIsSaved) {
+                            onUpdateChecklist(
+                              {
+                                ...match,
+                                departDate: activeDepartDate,
+                                returnDate: activeReturnDate,
+                                nights: activeNights,
+                              },
+                              pairing,
+                              activeHotel,
+                              checklist
+                            );
+                          }
+                        }}
+                      >
+                        <span className={styles.pairingLabel}>
+                          {pairing.label}
+                        </span>
+                        <span className={`${styles.pairingMeta} mono`}>
+                          {formatMoney(pairing.combinedFlightCostGbp, currency)}{" "}
+                          ·{" "}
+                          {pairing.sameAirport
+                            ? `${pairing.arrivalGapMinutes}m gap`
+                            : `Split (${pairing.arrivalAirports.join("/")})`}
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Arrival Sync Timeline */}
+              <div className={styles.block}>
+                <div className={styles.syncHeader}>
+                  <h3 className={styles.blockTitle}>Arrival Synchronization</h3>
+                  {activePairing.sameAirport ? (
+                    <span className={styles.syncBadgeGood}>
+                      <CheckCircle2 size={14} />
+                      {activePairing.arrivalGapMinutes === 0
+                        ? `Arrive together at ${activePairing.arrivalAirports[0]}`
+                        : `Land ${activePairing.arrivalGapMinutes} min apart at ${activePairing.arrivalAirports[0]}`}
+                    </span>
+                  ) : (
+                    <span className={styles.syncBadgeWarn}>
+                      <AlertTriangle size={14} />
+                      Split airports ({activePairing.arrivalAirports.join(" & ")})
+                    </span>
+                  )}
+                </div>
+
+                {flyingLegs.length >= 2 && (
+                  <div className={styles.timelineCard}>
+                    {flyingLegs.map((leg, i) => {
+                      const arrM = hhmmToMins(leg.arriveLocal);
+                      const leftPct = Math.min(
+                        84,
+                        Math.max(4, ((arrM - minArrival) / span) * 78 + 4)
+                      );
+                      return (
+                        <div key={leg.travelerId} className={styles.timelineRow}>
+                          <div className={styles.timelineName}>
+                            <strong>{leg.travelerName}</strong>
+                            <span className="mono">
+                              {leg.originCode} → {leg.destAirportCode}
+                            </span>
+                          </div>
+                          <div className={styles.timelineTrack}>
+                            <div
+                              className={styles.timelineBar}
+                              style={{
+                                width: `${leftPct}%`,
+                                backgroundColor:
+                                  i === 0 ? "#C45531" : "#246A55",
+                              }}
+                            />
+                            <span
+                              className={`${styles.timelineDot} mono`}
+                              style={{
+                                left: `${leftPct}%`,
+                                borderColor: i === 0 ? "#C45531" : "#246A55",
+                              }}
+                            >
+                              {leg.arriveLocal}
+                            </span>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+
+              {/* Per-Traveler Booking Cards */}
+              <div className={styles.block}>
+                <h3 className={styles.blockTitle}>
+                  Book Each Flight Leg Live
+                </h3>
+                <div className={styles.legCards}>
+                  {activePairing.legs.map((leg: FlightLegOption) => (
+                    <div key={leg.travelerId} className={styles.legDetailCard}>
+                      <div className={styles.legDetailTop}>
+                        <div>
+                          <div className={styles.legWho}>
+                            <strong>{leg.travelerName}</strong>
+                            <span className={styles.airlineBadge}>
+                              {leg.airline} ·{" "}
+                              <span className="mono">{leg.flightCode}</span>
+                            </span>
+                          </div>
+                          <div className={styles.legSchedule}>
+                            {leg.isHomeBaseZeroFlight ? (
+                              <span>
+                                Already based in{" "}
+                                <strong className="mono">
+                                  {leg.originCode}
+                                </strong>{" "}
+                                — no flight needed
+                              </span>
+                            ) : (
+                              <span>
+                                <strong className="mono">
+                                  {leg.originCode}
+                                </strong>{" "}
+                                {leg.departLocal} →{" "}
+                                <strong className="mono">
+                                  {leg.destAirportCode}
+                                </strong>{" "}
+                                {leg.arriveLocal} ({formatDuration(leg.durationMins)}
+                                )
+                              </span>
+                            )}
+                          </div>
+                        </div>
+
+                        <div className={styles.legPriceCol}>
+                          <span className={`${styles.legPrice} mono`}>
+                            {formatMoney(leg.totalFlightGbp, currency)}
+                          </span>
+                          {leg.baggageFeeGbp > 0 && (
+                            <span className={styles.bagNote}>
+                              incl.{" "}
+                              {formatMoney(leg.baggageFeeGbp, currency)} bag
+                            </span>
+                          )}
+                        </div>
+                      </div>
+
+                      {!leg.isHomeBaseZeroFlight && (
+                        <div className={styles.legLinksRow}>
+                          <a
+                            href={buildGoogleFlightsUrl(
+                              leg.originCode,
+                              leg.destAirportCode,
+                              activeDepartDate,
+                              activeReturnDate,
+                              currency
+                            )}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="btn-secondary"
+                          >
+                            <span>Google Flights</span>
+                            <ExternalLink size={13} />
+                          </a>
+                          <a
+                            href={buildSkyscannerUrl(
+                              leg.originCode,
+                              leg.destAirportCode,
+                              activeDepartDate,
+                              activeReturnDate
+                            )}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="btn-secondary"
+                          >
+                            <span>Skyscanner</span>
+                            <ExternalLink size={13} />
+                          </a>
+                        </div>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          )}
+
+          {activeTab === "hotel" && (
+            <div className={styles.tabPanel}>
+              <div className={styles.block}>
+                <h3 className={styles.blockTitle}>
+                  Choose Your Shared Stay ({activeNights}{" "}
+                  {activeNights === 1 ? "night" : "nights"})
+                </h3>
+                <p className={styles.blockSub}>
+                  Selecting a stay tier recalculates your combined total below.
+                  Compare live rooms on Booking.com or Google Hotels.
+                </p>
+
+                <div className={styles.hotelList}>
+                  {destination.hotels.map((hotel) => {
+                    const isPicked = hotel.id === activeHotel.id;
+                    const stayCost = hotel.nightlyGbp * activeNights;
+                    return (
+                      <button
+                        key={hotel.id}
+                        type="button"
+                        className={`${styles.hotelCard} ${
+                          isPicked ? styles.hotelCardActive : ""
+                        }`}
+                        onClick={() => {
+                          setSelectedHotelId(hotel.id);
+                          if (activeIsSaved) {
+                            onUpdateChecklist(
+                              {
+                                ...match,
+                                departDate: activeDepartDate,
+                                returnDate: activeReturnDate,
+                                nights: activeNights,
+                              },
+                              activePairing,
+                              hotel,
+                              checklist
+                            );
+                          }
+                        }}
+                      >
+                        <div className={styles.hotelTop}>
+                          <div>
+                            <span className={styles.hotelTier}>
+                              {hotel.tierLabel}
+                            </span>
+                            <h4 className={styles.hotelName}>{hotel.name}</h4>
+                            <p className={styles.hotelArea}>
+                              <MapPin size={12} /> {hotel.neighborhood} ·{" "}
+                              {hotel.distanceFromCenter}
+                            </p>
+                          </div>
+
+                          <div className={styles.hotelPriceBlock}>
+                            <span className={`${styles.hotelTotal} mono`}>
+                              {formatMoney(stayCost, currency)}
+                            </span>
+                            <span className={`${styles.hotelNightly} mono`}>
+                              {formatMoney(hotel.nightlyGbp, currency)}/night
+                            </span>
+                          </div>
+                        </div>
+
+                        <div className={styles.hotelMetaRow}>
+                          <span className={styles.hotelRating}>
+                            <Star size={12} fill="currentColor" />{" "}
+                            <span className="mono">{hotel.rating.toFixed(1)}</span>{" "}
+                            ({hotel.reviewCount.toLocaleString("en-GB")})
+                          </span>
+                          <div className={styles.hotelTags}>
+                            {hotel.highlights.map((tag) => (
+                              <span key={tag} className={styles.hotelTag}>
+                                {tag}
+                              </span>
+                            ))}
+                          </div>
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className={styles.hotelActions}>
+                <a
+                  href={buildBookingHotelUrl(
+                    destination.city,
+                    destination.country,
+                    activeDepartDate,
+                    activeReturnDate,
+                    activePairing.legs.length
+                  )}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="btn-primary"
+                >
+                  <span>Search Hotels on Booking.com</span>
+                  <ExternalLink size={14} />
+                </a>
+                <a
+                  href={buildGoogleHotelsUrl(
+                    destination.city,
+                    activeDepartDate,
+                    activeReturnDate,
+                    activePairing.legs.length
+                  )}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="btn-secondary"
+                >
+                  <span>Google Hotels</span>
+                  <ExternalLink size={14} />
+                </a>
+              </div>
+            </div>
+          )}
+
+          {activeTab === "food" && (
+            <div className={styles.tabPanel}>
+              <div className={styles.foodTopBanner}>
+                <div>
+                  <h3 className={styles.blockTitle}>
+                    Food Deals &amp; Budget Dining near {activeHotel.neighborhood}
+                  </h3>
+                  <p className={styles.blockSub}>
+                    Curated restaurant discounts (TheFork, NeoTaste, First Table)
+                    and local value staples so your trip stays affordable once you land.
+                  </p>
+                </div>
+                <a
+                  href={buildTheForkUrl(destination.city)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="btn-secondary"
+                >
+                  <span>Browse TheFork ({destination.city})</span>
+                  <ExternalLink size={14} />
+                </a>
+              </div>
+
+              <div className={styles.foodList}>
+                {destination.foodDeals.map((deal) => (
+                  <div key={deal.id} className={styles.foodCard}>
+                    <div className={styles.foodHeader}>
+                      <span className={styles.providerBadge}>
+                        {deal.provider}
+                      </span>
+                      <span className={styles.discountBadge}>
+                        {deal.discountBadge}
+                      </span>
+                    </div>
+
+                    <h4 className={styles.foodTitle}>{deal.title}</h4>
+                    <p className={styles.foodVenue}>
+                      <strong>{deal.venueName}</strong> · {deal.neighborhood}
+                    </p>
+                    <p className={styles.foodDesc}>{deal.description}</p>
+
+                    <div className={styles.foodFooter}>
+                      <div className={styles.foodStats}>
+                        <span>Best window: {deal.dealWindow}</span>
+                        <span className="mono">
+                          Est. {formatMoney(deal.typicalSpendForTwoGbp, currency)} for 2
+                        </span>
+                      </div>
+                      <a
+                        href={buildGoogleMapsFoodUrl(
+                          deal.mapQuery,
+                          destination.city
+                        )}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="btn-ghost"
+                      >
+                        <MapPin size={14} />
+                        <span>Open in Maps</span>
+                      </a>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {activeTab === "checklist" && (
+            <div className={styles.tabPanel}>
+              <div className={styles.block}>
+                <h3 className={styles.blockTitle}>
+                  Single-Planner Booking Checklist
+                </h3>
+                <p className={styles.blockSub}>
+                  Keep track of who has booked which leg, flight references, and
+                  stay confirmations. Saved automatically in your browser.
+                </p>
+
+                <div className={styles.checklistItems}>
+                  {activePairing.legs.map((leg) => {
+                    const current = checklist.flightBookedByTraveler[
+                      leg.travelerId
+                    ] ?? { booked: false, reference: "" };
+
+                    return (
+                      <div key={leg.travelerId} className={styles.checkCard}>
+                        <label className={styles.checkRow}>
+                          <input
+                            type="checkbox"
+                            checked={current.booked}
+                            onChange={(e) =>
+                              handleChecklistPatch({
+                                ...checklist,
+                                flightBookedByTraveler: {
+                                  ...checklist.flightBookedByTraveler,
+                                  [leg.travelerId]: {
+                                    ...current,
+                                    booked: e.target.checked,
+                                  },
+                                },
+                              })
+                            }
+                          />
+                          <span>
+                            <strong>{leg.travelerName}</strong>{" "}
+                            {leg.isHomeBaseZeroFlight
+                              ? `(${leg.originCode} home base confirmed)`
+                              : `flight booked (${leg.originCode} → ${leg.destAirportCode})`}
+                          </span>
+                        </label>
+                        {!leg.isHomeBaseZeroFlight && (
+                          <input
+                            type="text"
+                            value={current.reference}
+                            onChange={(e) =>
+                              handleChecklistPatch({
+                                ...checklist,
+                                flightBookedByTraveler: {
+                                  ...checklist.flightBookedByTraveler,
+                                  [leg.travelerId]: {
+                                    ...current,
+                                    reference: e.target.value,
+                                  },
+                                },
+                              })
+                            }
+                            placeholder="Optional PNR / flight time note (e.g. FR1664 · Ref X8K2)"
+                            className={styles.checkInput}
+                          />
+                        )}
+                      </div>
+                    );
+                  })}
+
+                  <div className={styles.checkCard}>
+                    <label className={styles.checkRow}>
+                      <input
+                        type="checkbox"
+                        checked={checklist.hotelBooked}
+                        onChange={(e) =>
+                          handleChecklistPatch({
+                            ...checklist,
+                            hotelBooked: e.target.checked,
+                          })
+                        }
+                      />
+                      <span>
+                        <strong>Shared hotel booked</strong> ({activeHotel.name})
+                      </span>
+                    </label>
+                    <input
+                      type="text"
+                      value={checklist.hotelNote}
+                      onChange={(e) =>
+                        handleChecklistPatch({
+                          ...checklist,
+                          hotelNote: e.target.value,
+                        })
+                      }
+                      placeholder="Confirmation number or check-in note"
+                      className={styles.checkInput}
+                    />
+                  </div>
+
+                  <div className={styles.checkCard}>
+                    <label className={styles.checkRow}>
+                      <input
+                        type="checkbox"
+                        checked={checklist.foodDealBooked}
+                        onChange={(e) =>
+                          handleChecklistPatch({
+                            ...checklist,
+                            foodDealBooked: e.target.checked,
+                          })
+                        }
+                      />
+                      <span>
+                        <strong>First-night food deal / table reserved</strong>
+                      </span>
+                    </label>
+                  </div>
+
+                  <div className={styles.notesWrap}>
+                    <label htmlFor="trip-notes-area" className={styles.blockTitle}>
+                      Shared Trip Notes
+                    </label>
+                    <textarea
+                      id="trip-notes-area"
+                      rows={4}
+                      value={checklist.notes}
+                      onChange={(e) =>
+                        handleChecklistPatch({
+                          ...checklist,
+                          notes: e.target.value,
+                        })
+                      }
+                      placeholder="Airport train times, luggage reminder, places to see together..."
+                      className={styles.notesArea}
+                    />
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* Sticky Cost Summary Footer */}
+        <footer className={styles.stickyFooter}>
+          <div>
+            <div className={styles.footerTotalRow}>
+              <span className={`${styles.footerPrice} mono`}>
+                {formatMoney(combinedTotalGbp, currency)}
+              </span>
+              <span className={styles.footerLabel}>
+                total (~{formatMoney(perPersonAvgGbp, currency)} each)
+              </span>
+            </div>
+            <p className={styles.footerBreakdown}>
+              Flights {formatMoney(activePairing.combinedFlightCostGbp, currency)}{" "}
+              + {activeNights}n {activeHotel.tierLabel}{" "}
+              {formatMoney(hotelTotalGbp, currency)}
+            </p>
+          </div>
+
+          <button
+            type="button"
+            className="btn-primary"
+            onClick={() =>
+              onToggleSave(
+                {
+                  ...match,
+                  departDate: activeDepartDate,
+                  returnDate: activeReturnDate,
+                  nights: activeNights,
+                },
+                activePairing,
+                activeHotel,
+                checklist
+              )
+            }
+          >
+            <Bookmark size={15} fill={activeIsSaved ? "currentColor" : "none"} />
+            <span>{activeIsSaved ? "Saved in Board" : "Save to Board"}</span>
+          </button>
+        </footer>
+      </aside>
+    </div>
+  );
+}
