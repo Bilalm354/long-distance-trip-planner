@@ -1,4 +1,7 @@
+import fs from "node:fs";
+import path from "node:path";
 import { describe, expect, it } from "vitest";
+import { DESTINATIONS } from "@/data/destinations";
 import { buildDefaultSearchQuery } from "@/lib/defaultQuery";
 import {
   buildAirlineDirectUrl,
@@ -271,7 +274,27 @@ describe("Deep links, split calculator & share URL encoding", () => {
     expect(airBaltic?.url).toContain("airbaltic.com");
 
     const jet2 = buildAirlineDirectUrl("Jet2", "EMA", "PRG", "2027-02-12", "2027-02-15");
-    expect(jet2?.url).toContain("jet2.com/en/cheap-flights/ema/prg");
+    expect(jet2?.url).toBe("https://www.jet2.com/en/cheap-flights/east-midlands/prague");
+
+    const jet2Palma = buildAirlineDirectUrl("Jet2", "EMA", "PMI", "2027-06-11", "2027-06-14");
+    expect(jet2Palma?.url).toBe("https://www.jet2.com/en/cheap-flights/east-midlands/majorca");
+
+    const jet2Fallback = buildAirlineDirectUrl("Jet2", "LHR", "ZZZ", "2027-02-12", "2027-02-15");
+    expect(jet2Fallback?.url).toBe("https://www.jet2.com/en/cheap-flights");
+
+    const easyJet = buildAirlineDirectUrl("easyJet", "BHX", "PRG", "2027-02-12", "2027-02-15");
+    expect(easyJet?.label).toBe("Book on easyJet");
+    expect(easyJet?.url).toContain("https://www.easyjet.com/deeplink?");
+    expect(easyJet?.url).toContain("dep=BHX");
+    expect(easyJet?.url).toContain("dest=PRG");
+    expect(easyJet?.url).toContain("dd=2027-02-12");
+    expect(easyJet?.url).toContain("rd=2027-02-15");
+
+    const wizz = buildAirlineDirectUrl("Wizz Air", "RIX", "BUD", "2027-02-12", "2027-02-15");
+    expect(wizz?.label).toBe("Book on Wizz Air");
+    expect(wizz?.url).toBe(
+      "https://www.wizzair.com/en-gb/booking/select-flight/RIX/BUD/2027-02-12/2027-02-15/1/0/0/null"
+    );
 
     expect(buildAirlineDirectUrl("Local Base", "RIX", "RIX", "2027-02-12", "2027-02-15")).toBeNull();
 
@@ -279,14 +302,42 @@ describe("Deep links, split calculator & share URL encoding", () => {
     expect(bkg).toContain("booking.com/searchresults.html");
     expect(bkg).toContain("checkin=2027-02-12");
 
+    const rigaBkg = buildBookingHotelUrl("Riga (Visit Ansouska)", "Latvia", "2027-02-12", "2027-02-15", 2);
+    expect(rigaBkg).toContain("ss=Riga%2C+Latvia");
+    expect(rigaBkg).not.toContain("Visit");
+
     const gh = buildGoogleHotelsUrl("Prague", "2027-02-12", "2027-02-15", 2);
     expect(gh).toContain("google.com/travel/hotels/Prague");
+
+    const rigaGh = buildGoogleHotelsUrl("Riga (Visit Ansouska)", "2027-02-12", "2027-02-15", 2);
+    expect(rigaGh).toContain("google.com/travel/hotels/Riga?");
 
     const tf = buildTheForkUrl("Prague");
     expect(tf).toBe("https://www.thefork.com/search?cityName=Prague");
 
+    const rigaTf = buildTheForkUrl("Riga (Visit Ansouska)");
+    expect(rigaTf).toBe("https://www.thefork.com/search?cityName=Riga");
+
     const gm = buildGoogleMapsFoodUrl("Lokal Dlouha", "Prague");
     expect(gm).toContain("google.com/maps/search");
+
+    const rigaGm = buildGoogleMapsFoodUrl("Riga Central Market", "Riga (Visit Ansouska)");
+    expect(rigaGm).toContain("query=Riga+Central+Market%2C+Riga");
+    expect(rigaGm).not.toContain("Visit");
+  });
+
+  it("ensures all curated destinations have unique image paths that exist on disk", () => {
+    const publicDir = path.resolve(process.cwd(), "public");
+    const seen = new Set<string>();
+
+    expect(DESTINATIONS.length).toBe(19);
+    for (const dest of DESTINATIONS) {
+      expect(seen.has(dest.image)).toBe(false);
+      seen.add(dest.image);
+
+      const filePath = path.join(publicDir, dest.image.replace(/^\//, ""));
+      expect(fs.existsSync(filePath)).toBe(true);
+    }
   });
 
   it("calculates 50/50 couple settlement accurately across flights and shared hotel", () => {

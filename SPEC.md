@@ -2,7 +2,7 @@
 
 **Repository:** [`Bilalm354/long-distance-trip-planner`](https://github.com/Bilalm354/long-distance-trip-planner)  
 **Product Name:** TwoWay — Long-Distance Meetup Trip Planner  
-**Current Baseline:** V1.1 (`main`, commit `6ff6483`)
+**Current Baseline:** V1.2 (`main`, P0 live QA & asset polish)
 
 ---
 
@@ -63,7 +63,7 @@ Before pushing any changes:
 - `src/lib/types.ts`: Shared TypeScript contracts (`SearchQuery`, `HotelTier`, `ActualTripCosts`, `SavedChecklistState`, search result types).
 - `src/lib/defaultQuery.ts`: Default planner config (`Sam` from `EMA`, `Ansouska` from `RIX`, `hotelTier: "budget"`).
 - `src/lib/searchEngine.ts`: `searchMeetupTrips`, `pickHotelForTier`, exact-date & flexible-window evaluation, arrival-sync scoring, baggage fee calculation, combined cost sorting.
-- `src/lib/deepLinks.ts`: Pre-filled booking URL generators — `buildSkyscannerUrl` (with `preferdirects=true` support), `buildAirlineDirectUrl` (Ryanair, airBaltic, Jet2, easyJet, Aer Lingus), Google Flights, Booking.com, Google Hotels, TheFork, Google Maps.
+- `src/lib/deepLinks.ts`: Pre-filled booking URL generators — `buildSkyscannerUrl` (with `preferdirects=true` support), `buildAirlineDirectUrl` (Ryanair, airBaltic, Jet2 slug routes, easyJet deeplink, Wizz Air, Aer Lingus), Google Flights, Booking.com, Google Hotels, TheFork, Google Maps (with city-label sanitization).
 - `src/lib/shareState.ts`: Search state + `?dest=<slug>` & `tier` query parameter serialization and `extractDestSlugFromParams`.
 - `src/lib/splitCalculator.ts`: `calculateCoupleSplit` 50/50 settlement calculation from actual paid flight/hotel expenses.
 - `src/lib/tripBoardStore.ts`: `localStorage`-backed Trip Board shortlist and Checklist/Actual-Cost persistence (`useSyncExternalStore` compatible).
@@ -85,7 +85,7 @@ Before pushing any changes:
 - `src/components/ShortlistDrawer.tsx` / `ShortlistDrawer.module.css` (Trip Board + side-by-side **Quick Comparison** banner when 2+ trips are saved)
 
 ### Tests
-- `tests/searchEngine.test.ts`: `9` Vitest unit tests covering meetup search ranking, Visit Home mode, baggage & tier repricing, flexible windows, direct links, share state params, and 50/50 split math.
+- `tests/searchEngine.test.ts`: `10` Vitest unit tests covering meetup search ranking, Visit Home mode, baggage & tier repricing, flexible windows, direct carrier & clean city links, unique destination image asset integrity, share state params, and 50/50 split math.
 
 ---
 
@@ -104,24 +104,20 @@ Before pushing any changes:
 
 ## 5. Known Limitations & Technical Debt
 
-1. **Reused destination imagery (4 cities):** In `src/data/destinations.ts`, `tenerife` reuses `/images/destinations/malaga.jpg`, `larnaca` reuses `/images/destinations/malta.jpg`, `paphos` reuses `/images/destinations/dubrovnik.jpg`, and `palma` reuses `/images/destinations/alicante.jpg`.
-2. **Unused starter assets:** Default Create Next App files (`public/file.svg`, `public/globe.svg`, `public/next.svg`, `public/vercel.svg`, `public/window.svg`, and `src/app/favicon.ico`, which is redundant alongside `src/app/icon.svg`) remain in the repo.
-3. **Estimated baseline fares by default:** Card flight totals come from seasonal heuristics unless `DUFFEL_ACCESS_TOKEN` is enabled, and Duffel requires business/KYC approval for live mode while generally omitting Ryanair and Jet2.
-4. **Client-only persistence:** Saved Trip Board trips and Checklist split entries live in `localStorage` (+ URL query state), not synced across separate devices in real time.
-5. **Single-direction Visit Home:** Currently supports visiting `RIX` directly (`EMA → RIX`), not the reverse (`RIX → UK/EMA` to visit Sam).
-6. **Limited automated UI/link test coverage:** `tests/searchEngine.test.ts` covers domain logic (`9` tests), with no automated React component, Playwright E2E, or external deep-link regression tests yet.
+1. **Estimated baseline fares by default:** Card flight totals come from seasonal heuristics unless `DUFFEL_ACCESS_TOKEN` is enabled, and Duffel requires business/KYC approval for live mode while generally omitting Ryanair and Jet2.
+2. **Client-only persistence:** Saved Trip Board trips and Checklist split entries live in `localStorage` (+ URL query state), not synced across separate devices in real time.
+3. **Single-direction Visit Home:** Currently supports visiting `RIX` directly (`EMA → RIX`), not the reverse (`RIX → UK/EMA` to visit Sam).
+4. **Limited automated UI/link test coverage:** `tests/searchEngine.test.ts` covers domain logic, deep links, and destination asset integrity (`10` tests), with no automated React component or Playwright E2E regression tests yet.
 
 ---
 
 ## 6. Prioritized Roadmap & Future Tasks
 
-### P0 — Verify Live Vercel Deployment & Polish Quick Wins
-1. **Verify Vercel Deployment via Vercel MCP:** Inspect deployment status, production URL, build logs, runtime logs, and region/env config (`lhr1`).
-2. **Full Live Production Browser Audit:** Test the deployed Vercel URL on desktop (`1440×900`) and mobile (`390×844`):
-   - Confirm `/_next/image` and SVG rendering load cleanly with zero `403`/broken images or console errors.
-   - Exercise Exact + Flexible search, Stay Tier (`Budget`/`Boutique`/`Splurge`) repricing, nearby hub chips, Visit Home mode, `TripDetailDrawer` tabs, `?dest=` deep links, `ShortlistDrawer` comparison, and the 50/50 split calculator.
-3. **Replace the 4 Reused Destination Images & Clean Starter Boilerplate:** Add dedicated artwork for `tenerife`, `larnaca`, `paphos`, and `palma`, and remove the unused Create Next App files in `public/` and redundant `src/app/favicon.ico`.
-4. **Audit External Deep Links (`src/lib/deepLinks.ts`):** Spot-check generated URLs against Ryanair, airBaltic, Jet2, easyJet, Aer Lingus, Skyscanner, Booking.com, and Google Hotels to confirm dates and airport codes prefill reliably.
+### P0 — Verify Live Vercel Deployment & Polish Quick Wins (✅ Completed in V1.2)
+1. ✅ **Verify Vercel Deployment via Vercel MCP:** Inspected deployment status, production URL (`https://long-distance-trip-planner.vercel.app`), build logs, zero runtime errors, and `lhr1` region execution.
+2. ✅ **Full Live Production Browser Audit & Mobile Drawer Polish:** Audited desktop (`1440×900`) and mobile (`390×844`); fixed mobile `TripDetailDrawer` tab bar overflow/scrollbar, compact action strip, single-line `"Saved in Board"` CTA, and PNR placeholder fit.
+3. ✅ **Replace the 4 Reused Destination Images & Clean Starter Boilerplate:** Added dedicated photography (`tenerife.jpg`, `paphos.jpg`) and bespoke SVGs (`larnaca.svg`, `palma.svg`), and removed unused Create Next App files in `public/` plus redundant `src/app/favicon.ico`.
+4. ✅ **Audit & Harden External Deep Links (`src/lib/deepLinks.ts`):** Fixed Jet2 city/airport slug URLs, upgraded easyJet to prefilled `/deeplink`, added Wizz Air route links, and sanitized `(Visit Ansouska)` from `Riga` hotel/food searches.
 
 ### P1 — Live Budget-Airline Pricing (No Travel-Agency KYC)
 - Add a new `LiveFlightProvider` implementation alongside `src/lib/providers/duffelAdapter.ts` (e.g., Google Flights via SerpApi or Amadeus/Kiwi) capable of fetching real-time Ryanair, Jet2, easyJet, and airBaltic prices with response caching and clear per-leg `Live` vs `Est.` badges.
