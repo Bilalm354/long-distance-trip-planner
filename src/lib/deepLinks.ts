@@ -26,11 +26,91 @@ export function buildSkyscannerUrl(
   origin: string,
   dest: string,
   departDate: string,
-  returnDate: string
+  returnDate: string,
+  directOnly: boolean = true
 ): string {
   const out = toSkyscannerDate(departDate);
   const back = toSkyscannerDate(returnDate);
-  return `https://www.skyscanner.net/transport/flights/${origin.toLowerCase()}/${dest.toLowerCase()}/${out}/${back}/?adults=1&cabinclass=economy`;
+  const params = new URLSearchParams({
+    adults: "1",
+    cabinclass: "economy",
+  });
+  if (directOnly) {
+    params.set("preferdirects", "true");
+  }
+  return `https://www.skyscanner.net/transport/flights/${origin.toLowerCase()}/${dest.toLowerCase()}/${out}/${back}/?${params.toString()}`;
+}
+
+export function buildAirlineDirectUrl(
+  airline: string,
+  origin: string,
+  dest: string,
+  departDate: string,
+  returnDate: string
+): { label: string; url: string } | null {
+  const lower = airline.toLowerCase();
+  if (lower.includes("local base")) return null;
+
+  const o = origin.toUpperCase();
+  const d = dest.toUpperCase();
+
+  if (lower.includes("ryanair")) {
+    const params = new URLSearchParams({
+      adults: "1",
+      teens: "0",
+      children: "0",
+      infants: "0",
+      dateOut: departDate,
+      dateIn: returnDate,
+      isConnectedFlight: "false",
+      isReturn: "true",
+      discount: "0",
+      promoCode: "",
+      originIata: o,
+      destinationIata: d,
+    });
+    return {
+      label: "Book on Ryanair",
+      url: `https://www.ryanair.com/gb/en/trip/flights/select?${params.toString()}`,
+    };
+  }
+
+  if (lower.includes("airbaltic")) {
+    const params = new URLSearchParams({
+      origin: o,
+      destination: d,
+      departureDate: departDate,
+      returnDate: returnDate,
+      adults: "1",
+    });
+    return {
+      label: "Book on airBaltic",
+      url: `https://www.airbaltic.com/en/flights?${params.toString()}`,
+    };
+  }
+
+  if (lower.includes("jet2")) {
+    return {
+      label: "Book on Jet2",
+      url: `https://www.jet2.com/en/cheap-flights/${o.toLowerCase()}/${d.toLowerCase()}`,
+    };
+  }
+
+  if (lower.includes("easyjet")) {
+    return {
+      label: "Book on easyJet",
+      url: "https://www.easyjet.com/en/cheap-flights",
+    };
+  }
+
+  if (lower.includes("aer lingus")) {
+    return {
+      label: "Book on Aer Lingus",
+      url: "https://www.aerlingus.com/html/en-GB/home.html",
+    };
+  }
+
+  return null;
 }
 
 export function buildBookingHotelUrl(

@@ -379,12 +379,13 @@ function labelPairings(pairings: FlightPairing[]): FlightPairing[] {
   });
 }
 
-function pickDefaultHotel(dest: Destination): HotelOption {
-  const boutique = dest.hotels.find((h) => h.tier === "boutique");
-  const budget = dest.hotels.find((h) => h.tier === "budget");
-  if (dest.homeVisitAirportCode && budget) return budget;
-  if (dest.vibe === "budget_gem" && budget) return budget;
-  return boutique ?? dest.hotels[0];
+function pickHotelForTier(
+  dest: Destination,
+  tier: SearchQuery["hotelTier"] = "budget"
+): HotelOption {
+  const exact = dest.hotels.find((h) => h.tier === tier);
+  if (exact) return exact;
+  return dest.hotels[0];
 }
 
 function computeDestinationMatchScore(
@@ -457,7 +458,7 @@ function evaluateDestinationOnDates(
   );
 
   const bestPairing = pairings[0];
-  const defaultHotel = pickDefaultHotel(dest);
+  const defaultHotel = pickHotelForTier(dest, query.hotelTier);
   const defaultHotelTotalGbp = defaultHotel.nightlyGbp * nights;
   const combinedTotalGbp =
     bestPairing.combinedFlightCostGbp + defaultHotelTotalGbp;
@@ -596,7 +597,7 @@ export function searchMeetupTrips(
 
       const labeledPairings = labelPairings(allCombos);
       const bestPairing = labeledPairings[0] ?? evaluated.bestPairing;
-      const defaultHotel = pickDefaultHotel(dest);
+      const defaultHotel = pickHotelForTier(dest, query.hotelTier);
       const monthIdx = Math.max(0, Math.min(11, getMonthNumber(safeDepart) - 1));
 
       rawMatches.push({
@@ -663,7 +664,7 @@ export function searchMeetupTrips(
 
       const labeledPairings = labelPairings(allCombos);
       const bestPairing = labeledPairings[0] ?? bestWindow.bestPairing;
-      const defaultHotel = pickDefaultHotel(dest);
+      const defaultHotel = pickHotelForTier(dest, query.hotelTier);
       const monthIdx = Math.max(
         0,
         Math.min(11, getMonthNumber(bestWindow.departDate) - 1)

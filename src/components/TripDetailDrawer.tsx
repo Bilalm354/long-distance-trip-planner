@@ -21,8 +21,9 @@ import {
   X,
 } from "lucide-react";
 import { RouteArcPreview } from "@/components/RouteArcPreview";
-import { formatMoney } from "@/lib/currency";
+import { formatMoney, getCurrencySymbol } from "@/lib/currency";
 import {
+  buildAirlineDirectUrl,
   buildBookingHotelUrl,
   buildGoogleFlightsUrl,
   buildGoogleHotelsUrl,
@@ -32,7 +33,9 @@ import {
 } from "@/lib/deepLinks";
 import { formatDisplayDate } from "@/lib/searchEngine";
 import { buildWhatsAppSummary } from "@/lib/shareState";
+import { calculateCoupleSplit } from "@/lib/splitCalculator";
 import type {
+  ActualTripCosts,
   Currency,
   DestinationMatch,
   FlightLegOption,
@@ -67,7 +70,7 @@ interface TripDetailDrawerProps {
     selectedHotel: HotelOption,
     checklist: SavedChecklistState
   ) => void;
-  onCopyShareLink: () => Promise<void>;
+  onCopyShareLink: (slug: string) => Promise<void>;
 }
 
 type DrawerTab = "flights" | "hotel" | "food" | "checklist";
@@ -221,7 +224,7 @@ function TripDetailDrawerInner({
   }
 
   async function handleCopyLink() {
-    await onCopyShareLink();
+    await onCopyShareLink(destination.slug);
     setCopiedLink(true);
     setTimeout(() => setCopiedLink(false), 2400);
   }
@@ -612,39 +615,60 @@ function TripDetailDrawerInner({
                         </div>
                       </div>
 
-                      {!leg.isHomeBaseZeroFlight && (
-                        <div className={styles.legLinksRow}>
-                          <a
-                            href={buildGoogleFlightsUrl(
-                              leg.originCode,
-                              leg.destAirportCode,
-                              activeDepartDate,
-                              activeReturnDate,
-                              currency
+                      {!leg.isHomeBaseZeroFlight && (() => {
+                        const directLink = buildAirlineDirectUrl(
+                          leg.airline,
+                          leg.originCode,
+                          leg.destAirportCode,
+                          activeDepartDate,
+                          activeReturnDate
+                        );
+                        return (
+                          <div className={styles.legLinksRow}>
+                            {directLink && (
+                              <a
+                                href={directLink.url}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="btn-primary"
+                              >
+                                <span>{directLink.label}</span>
+                                <ExternalLink size={13} />
+                              </a>
                             )}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="btn-secondary"
-                          >
-                            <span>Google Flights</span>
-                            <ExternalLink size={13} />
-                          </a>
-                          <a
-                            href={buildSkyscannerUrl(
-                              leg.originCode,
-                              leg.destAirportCode,
-                              activeDepartDate,
-                              activeReturnDate
-                            )}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="btn-secondary"
-                          >
-                            <span>Skyscanner</span>
-                            <ExternalLink size={13} />
-                          </a>
-                        </div>
-                      )}
+                            <a
+                              href={buildGoogleFlightsUrl(
+                                leg.originCode,
+                                leg.destAirportCode,
+                                activeDepartDate,
+                                activeReturnDate,
+                                currency
+                              )}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="btn-secondary"
+                            >
+                              <span>Google Flights</span>
+                              <ExternalLink size={13} />
+                            </a>
+                            <a
+                              href={buildSkyscannerUrl(
+                                leg.originCode,
+                                leg.destAirportCode,
+                                activeDepartDate,
+                                activeReturnDate,
+                                leg.isDirect
+                              )}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="btn-secondary"
+                            >
+                              <span>Skyscanner</span>
+                              <ExternalLink size={13} />
+                            </a>
+                          </div>
+                        );
+                      })()}
                     </div>
                   ))}
                 </div>
@@ -968,6 +992,193 @@ function TripDetailDrawerInner({
                       className={styles.notesArea}
                     />
                   </div>
+
+                  {/* Actual Prices & 50/50 Split Calculator */}
+                  {(() => {
+                    const symbol = getCurrencySymbol(currency);
+                    const actualCosts: ActualTripCosts = checklist.actualCosts ?? {
+                      flightByTraveler: {},
+                      hotel: "",
+                      hotelPaidByTravelerId:
+                        activePairing.legs[0]?.travelerId ?? "t-1",
+                    };
+                    const splitSummary = calculateCoupleSplit(
+                      activePairing.legs.map((l) => ({
+                        id: l.travelerId,
+                        name: l.travelerName,
+                      })),
+                      actualCosts
+                    );
+
+                    function patchCosts(nextCosts: ActualTripCosts) {
+                      handleChecklistPatch({
+                        ...checklist,
+                        actualCosts: nextCosts,
+                      });
+                    }
+
+                    return (
+                      <div className={styles.splitCard}>
+                        <div>
+                          <h4 className={styles.blockTitle}>
+                            Actual Prices &amp; 50/50 Split
+                          </h4>
+                          <p className={styles.blockSub}>
+                            Enter the real amounts paid to calculate who owes
+                            whom so both pay equally.
+                          </p>
+                        </div>
+
+                        <div className={styles.splitGrid}>
+                          {activePairing.legs
+                            .filter((l) => !l.isHomeBaseZeroFlight)
+                            .map((leg) => (
+                              <div
+                                key={leg.travelerId}
+                                className={styles.splitField}
+                              >
+                                <label
+                                  htmlFor={`actual-flight-${leg.travelerId}`}
+                                  className={styles.splitLabel}
+                                >
+                                  {leg.travelerName} flight ({leg.originCode})
+                                </label>
+                                <div className={styles.splitInputWrap}>
+                                  <span className={styles.splitPrefix}>
+                                    {symbol}
+                                  </span>
+                                  <input
+                                    id={`actual-flight-${leg.travelerId}`}
+                                    type="number"
+                                    min={0}
+                                    step={1}
+                                    value={
+                                      actualCosts.flightByTraveler[
+                                        leg.travelerId
+                                      ] ?? ""
+                                    }
+                                    onChange={(e) =>
+                                      patchCosts({
+                                        ...actualCosts,
+                                        flightByTraveler: {
+                                          ...actualCosts.flightByTraveler,
+                                          [leg.travelerId]: e.target.value,
+                                        },
+                                      })
+                                    }
+                                    placeholder={String(leg.totalFlightGbp)}
+                                    className={styles.splitInput}
+                                  />
+                                </div>
+                              </div>
+                            ))}
+
+                          <div className={styles.splitField}>
+                            <label
+                              htmlFor="actual-hotel-cost"
+                              className={styles.splitLabel}
+                            >
+                              Shared hotel total
+                            </label>
+                            <div className={styles.splitInputWrap}>
+                              <span className={styles.splitPrefix}>
+                                {symbol}
+                              </span>
+                              <input
+                                id="actual-hotel-cost"
+                                type="number"
+                                min={0}
+                                step={1}
+                                value={actualCosts.hotel}
+                                onChange={(e) =>
+                                  patchCosts({
+                                    ...actualCosts,
+                                    hotel: e.target.value,
+                                  })
+                                }
+                                placeholder={String(hotelTotalGbp)}
+                                className={styles.splitInput}
+                              />
+                            </div>
+                          </div>
+
+                          <div className={styles.splitField}>
+                            <label
+                              htmlFor="actual-hotel-payer"
+                              className={styles.splitLabel}
+                            >
+                              Hotel paid by
+                            </label>
+                            <select
+                              id="actual-hotel-payer"
+                              value={actualCosts.hotelPaidByTravelerId}
+                              onChange={(e) =>
+                                patchCosts({
+                                  ...actualCosts,
+                                  hotelPaidByTravelerId: e.target.value,
+                                })
+                              }
+                              className={styles.splitSelect}
+                            >
+                              {activePairing.legs.map((leg) => (
+                                <option
+                                  key={leg.travelerId}
+                                  value={leg.travelerId}
+                                >
+                                  {leg.travelerName}
+                                </option>
+                              ))}
+                            </select>
+                          </div>
+                        </div>
+
+                        {splitSummary.totalSpent > 0 && (
+                          <div
+                            id="split-summary-box"
+                            className={styles.splitResult}
+                          >
+                            <div className={styles.splitStatsRow}>
+                              <span>
+                                Combined real spend:{" "}
+                                <strong className="mono">
+                                  {symbol}
+                                  {splitSummary.totalSpent.toLocaleString(
+                                    "en-GB"
+                                  )}
+                                </strong>
+                              </span>
+                              <span>
+                                50/50 share:{" "}
+                                <strong className="mono">
+                                  {symbol}
+                                  {splitSummary.equalShare.toLocaleString(
+                                    "en-GB"
+                                  )}
+                                </strong>{" "}
+                                each
+                              </span>
+                            </div>
+                            {splitSummary.transfers.length === 0 ? (
+                              <span className={styles.splitTransfer}>
+                                All square — both paid the same!
+                              </span>
+                            ) : (
+                              splitSummary.transfers.map((tr, idx) => (
+                                <span
+                                  key={`${tr.fromName}-${tr.toName}-${idx}`}
+                                  className={styles.splitTransfer}
+                                >
+                                  {tr.fromName} sends {tr.toName} {symbol}
+                                  {tr.amount.toLocaleString("en-GB")} to split
+                                  50/50
+                                </span>
+                              ))
+                            )}
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })()}
                 </div>
               </div>
             </div>

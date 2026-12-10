@@ -24,6 +24,19 @@ export const metadata: Metadata = {
   title: "TwoWay — Long-Distance Meetup Trip Planner",
   description:
     "Compare combined flights, shared hotels, synced airport arrivals, and local food deals from two or more departure airports in one place.",
+  openGraph: {
+    title: "TwoWay — Long-Distance Meetup Trip Planner",
+    description:
+      "Rank shared destinations from two airports by combined flights + hotel, synced arrival times, and local food deals.",
+    type: "website",
+    siteName: "TwoWay",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "TwoWay — Long-Distance Meetup Trip Planner",
+    description:
+      "Plan one trip from two airports — exact or flexible dates, synced arrivals, hotels, and food deals.",
+  },
 };
 
 export default function RootLayout({

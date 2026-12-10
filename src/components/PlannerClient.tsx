@@ -18,6 +18,7 @@ import { searchMeetupTrips } from "@/lib/searchEngine";
 import {
   decodeSearchQueryFromParams,
   encodeSearchQueryToParams,
+  extractDestSlugFromParams,
 } from "@/lib/shareState";
 import {
   getTripBoardServerSnapshot,
@@ -64,6 +65,11 @@ function createEmptyChecklist(travelers: TravelerInput[]): SavedChecklistState {
     hotelNote: "",
     foodDealBooked: false,
     notes: "",
+    actualCosts: {
+      flightByTraveler: {},
+      hotel: "",
+      hotelPaidByTravelerId: travelers[0]?.id ?? "t-1",
+    },
   };
 }
 
@@ -101,7 +107,12 @@ export function PlannerClient({
   const [userQuery, setUserQuery] = useState<SearchQuery | null>(null);
   const [liveResponse, setLiveResponse] = useState<SearchResponse | null>(null);
 
-  const [activeMatch, setActiveMatch] = useState<DestinationMatch | null>(null);
+  // undefined = read from URL ?dest=, null = explicitly closed, string = open slug
+  const [drawerSlugOverride, setDrawerSlugOverride] = useState<
+    string | null | undefined
+  >(undefined);
+  const [savedOpenedMatch, setSavedOpenedMatch] =
+    useState<DestinationMatch | null>(null);
   const [activeHotelIdOverride, setActiveHotelIdOverride] = useState<
     string | undefined
   >(undefined);
@@ -129,14 +140,47 @@ export function PlannerClient({
     return searchMeetupTrips(query, referenceIso);
   }, [liveResponse, query, userQuery, urlSearch, initialResponse, referenceIso]);
 
-  const runSearch = useCallback((nextQuery: SearchQuery) => {
-    setUserQuery(nextQuery);
-    setLiveResponse(null);
-    if (typeof window !== "undefined") {
-      const encoded = encodeSearchQueryToParams(nextQuery);
-      window.history.replaceState(null, "", `?${encoded}`);
+  const urlDestSlug = useMemo(
+    () => extractDestSlugFromParams(urlSearch),
+    [urlSearch]
+  );
+
+  const targetDrawerSlug =
+    drawerSlugOverride === undefined ? urlDestSlug : drawerSlugOverride;
+
+  const activeMatch = useMemo(() => {
+    if (drawerSlugOverride === null || !targetDrawerSlug) return null;
+    if (
+      savedOpenedMatch &&
+      savedOpenedMatch.destination.slug === targetDrawerSlug
+    ) {
+      return savedOpenedMatch;
     }
-  }, []);
+    return (
+      response.matches.find((m) => m.destination.slug === targetDrawerSlug) ??
+      null
+    );
+  }, [drawerSlugOverride, targetDrawerSlug, savedOpenedMatch, response.matches]);
+
+  const syncUrl = useCallback(
+    (nextQuery: SearchQuery, slug: string | null) => {
+      if (typeof window !== "undefined") {
+        const encoded = encodeSearchQueryToParams(nextQuery, slug);
+        window.history.replaceState(null, "", `?${encoded}`);
+      }
+    },
+    []
+  );
+
+  const runSearch = useCallback(
+    (nextQuery: SearchQuery) => {
+      setUserQuery(nextQuery);
+      setLiveResponse(null);
+      setSavedOpenedMatch(null);
+      syncUrl(nextQuery, targetDrawerSlug);
+    },
+    [syncUrl, targetDrawerSlug]
+  );
 
   // Optional live Duffel API enrichment when token is configured server-side
   useEffect(() => {
@@ -307,7 +351,15 @@ export function PlannerClient({
   function handleOpenDetail(match: DestinationMatch) {
     setActiveHotelIdOverride(undefined);
     setActivePairingIdOverride(undefined);
-    setActiveMatch(match);
+    setSavedOpenedMatch(null);
+    setDrawerSlugOverride(match.destination.slug);
+    syncUrl(query, match.destination.slug);
+  }
+
+  function handleCloseDetail() {
+    setDrawerSlugOverride(null);
+    setSavedOpenedMatch(null);
+    syncUrl(query, null);
   }
 
   function handleOpenSavedTrip(saved: SavedTripPlan) {
@@ -320,8 +372,10 @@ export function PlannerClient({
     if (exactMatch) {
       setActiveHotelIdOverride(saved.selectedHotelId);
       setActivePairingIdOverride(saved.selectedPairingId);
-      setActiveMatch(exactMatch);
+      setSavedOpenedMatch(null);
+      setDrawerSlugOverride(saved.slug);
       setBoardOpen(false);
+      syncUrl(query, saved.slug);
       return;
     }
 
@@ -347,21 +401,31 @@ export function PlannerClient({
     if (found) {
       setActiveHotelIdOverride(saved.selectedHotelId);
       setActivePairingIdOverride(saved.selectedPairingId);
-      setActiveMatch(found);
+      setSavedOpenedMatch(found);
+      setDrawerSlugOverride(found.destination.slug);
       setBoardOpen(false);
+      syncUrl(query, found.destination.slug);
     }
   }
 
-  async function handleCopyShareLink() {
+  async function handleCopyShareLink(slug: string) {
     try {
-      await navigator.clipboard.writeText(window.location.href);
+      const encoded = encodeSearchQueryToParams(query, slug);
+      const url = `${window.location.origin}${window.location.pathname}?${encoded}`;
+      window.history.replaceState(null, "", `?${encoded}`);
+      await navigator.clipboard.writeText(url);
     } catch {
       // Ignore if clipboard blocked
     }
   }
 
   function resetAllFilters() {
-    runSearch(buildDefaultSearchQuery(referenceIso));
+    setDrawerSlugOverride(null);
+    setSavedOpenedMatch(null);
+    const fresh = buildDefaultSearchQuery(referenceIso);
+    setUserQuery(fresh);
+    setLiveResponse(null);
+    syncUrl(fresh, null);
   }
 
   const originSummary = query.travelers
@@ -476,8 +540,8 @@ export function PlannerClient({
             2026 seasonal UK/Baltic route estimates (including baggage selections)
             so you can compare combined trip costs instantly without logins. Tap{" "}
             <strong>Plan &amp; Book Trip</strong> on any city to verify and book
-            live fares on Google Flights, Skyscanner, Booking.com, Google
-            Hotels, and TheFork.
+            live fares directly on Ryanair, airBaltic, Jet2, Google Flights,
+            Skyscanner, Booking.com, Google Hotels, and TheFork.
           </p>
         </footer>
       </main>
@@ -495,7 +559,7 @@ export function PlannerClient({
         initialPairingId={
           activePairingIdOverride ?? activeSavedEntry?.selectedPairingId
         }
-        onClose={() => setActiveMatch(null)}
+        onClose={handleCloseDetail}
         onToggleSave={handleToggleSaveFromDrawer}
         onUpdateChecklist={handleUpdateChecklist}
         onCopyShareLink={handleCopyShareLink}

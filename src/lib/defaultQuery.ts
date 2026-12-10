@@ -25,6 +25,7 @@ export function buildDefaultSearchQuery(referenceIso: string): SearchQuery {
     flexibleLength: "long_weekend",
     dayPreference: "fri_mon",
     vibe: "all",
+    hotelTier: "budget",
     maxBudgetGbp: 1500,
     maxArrivalGapMins: 0,
     sameAirportOnly: false,

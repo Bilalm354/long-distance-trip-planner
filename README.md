@@ -4,14 +4,21 @@ A zero-signup Next.js trip planner built for long-distance couples and friends d
 
 Instead of opening separate Skyscanner/Google Flights tabs for every person and manually comparing hotels, **TwoWay** ranks shared destinations by **combined flight + shared hotel cost**, **airport/arrival-time sync**, and **local food deals**.
 
+## Deploy to Vercel (1-Click)
+
+[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/import?s=https%3A%2F%2Fgithub.com%2FBilalm354%2Flong-distance-trip-planner)
+
+Or import `Bilalm354/long-distance-trip-planner` directly from [vercel.com/new](https://vercel.com/new) — `vercel.json` is pre-configured for Next.js in London (`lhr1`).
+
 ## Features
 
-- **Single-Planner Zero-Auth Workflow:** One person plans for everyone (2–4 travelers) with zero logins. Edit names, swap from 20+ UK/Baltic/European origin airports, and set individual baggage tiers (`Under-seat`, `Overhead cabin`, `20kg checked`).
+- **Single-Planner Zero-Auth Workflow:** One person plans for everyone (2–4 travelers) with zero logins. Edit names, swap from 20+ UK/Baltic/European origin airports, use quick nearby hub chips (`BHX`, `MAN`, `STN`, `VNO`, `TLL`), and set individual baggage tiers (`Under-seat`, `Overhead cabin`, `20kg checked`).
 - **Exact & Flexible Date Modes:** Search specific dates with quick weekend presets, or scan across a flexible month / next 3 months (`2`, `3`, `4`, or `7` nights; `Fri–Mon`, `Thu–Sun`, `Midweek`, or `Any`).
-- **Combined Cost & Arrival Sync Scoring:** Ranks destinations by `Flight A + Flight B + Shared Hotel`, flags split-airport traps (e.g., Rome `CIA` vs `FCO`) with transfer tips, and displays visual landing-time sync timelines.
+- **Stay Tier & Combined Cost Ranking:** Switch globally between `Budget`, `Boutique`, and `Splurge` stays so destination rankings reflect real `Flight A + Flight B + Shared Hotel` totals. Flags split-airport traps (e.g., Rome `CIA` vs `FCO`) with transfer tips and displays visual landing-time sync timelines.
 - **Visit Home Mode:** Toggle *"Include visiting RIX directly"* to compare flying straight `EMA → RIX` alongside neutral third-city meetups.
-- **Hotels, Curated Food Deals & Booking Checklist:** Choose from 3 neighborhood hotel tiers (`Smart Budget`, `Boutique Pick`, `Date-Night Splurge`), browse local food discounts (`TheFork`, `NeoTaste`, `First Table`, and city market deals), export a **WhatsApp trip summary**, share via URL parameters, and track who has booked what in a browser-persisted **Trip Board**.
-- **Optional Live Flight API Hook:** Ships with a fast, zero-key 2026 seasonal UK/Baltic route graph + pre-filled live deep links (`Google Flights`, `Skyscanner`, `Booking.com`, `Google Hotels`, `TheFork`, `Google Maps`). Optionally set `DUFFEL_ACCESS_TOKEN` in `.env.local` to enable live Duffel fare enrichment on exact-date searches.
+- **Direct Airline & Booking Deep Links:** Jump straight from any traveler's flight leg to **Ryanair**, **airBaltic**, **Jet2**, **easyJet**, **Google Flights**, or **Skyscanner**, plus **Booking.com**, **Google Hotels**, **TheFork**, and **Google Maps**.
+- **Deep-Link Sharing, WhatsApp Export & 50/50 Split:** Share URLs that open straight to a specific city (`?dest=prague`), copy a formatted WhatsApp trip summary, compare shortlisted options in the **Trip Board**, and calculate the exact 50/50 settlement inside the **Checklist** tab.
+- **Optional Live Flight API Hook:** Ships with a fast, zero-key 2026 seasonal UK/Baltic route graph + pre-filled live deep links. Optionally set `DUFFEL_ACCESS_TOKEN` in `.env.local` (or Vercel Environment Variables) to enable live Duffel fare enrichment on exact-date searches.
 
 ## Local Setup
 

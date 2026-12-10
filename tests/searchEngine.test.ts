@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { buildDefaultSearchQuery } from "@/lib/defaultQuery";
 import {
+  buildAirlineDirectUrl,
   buildBookingHotelUrl,
   buildGoogleFlightsUrl,
   buildGoogleHotelsUrl,
@@ -13,7 +14,9 @@ import {
   buildWhatsAppSummary,
   decodeSearchQueryFromParams,
   encodeSearchQueryToParams,
+  extractDestSlugFromParams,
 } from "@/lib/shareState";
+import { calculateCoupleSplit } from "@/lib/splitCalculator";
 
 describe("TwoWay multi-origin search engine", () => {
   const REF_DATE = "2026-12-10";
@@ -48,6 +51,47 @@ describe("TwoWay multi-origin search engine", () => {
       expect(match.combinedTotalGbp).toBe(expectedTotal);
       expect(match.nights).toBe(3);
     }
+  });
+
+  it("recalculates combined totals when switching global stay tier (budget < boutique < splurge)", () => {
+    const baseQuery = buildDefaultSearchQuery(REF_DATE);
+    const budgetRes = searchMeetupTrips(
+      {
+        ...baseQuery,
+        hotelTier: "budget",
+        departDate: "2027-01-15",
+        returnDate: "2027-01-18",
+      },
+      REF_DATE
+    );
+    const boutiqueRes = searchMeetupTrips(
+      {
+        ...baseQuery,
+        hotelTier: "boutique",
+        departDate: "2027-01-15",
+        returnDate: "2027-01-18",
+      },
+      REF_DATE
+    );
+    const splurgeRes = searchMeetupTrips(
+      {
+        ...baseQuery,
+        hotelTier: "splurge",
+        departDate: "2027-01-15",
+        returnDate: "2027-01-18",
+      },
+      REF_DATE
+    );
+
+    const prgBudget = budgetRes.matches.find((m) => m.destination.slug === "prague")!;
+    const prgBoutique = boutiqueRes.matches.find((m) => m.destination.slug === "prague")!;
+    const prgSplurge = splurgeRes.matches.find((m) => m.destination.slug === "prague")!;
+
+    expect(prgBudget.defaultHotel.tier).toBe("budget");
+    expect(prgBoutique.defaultHotel.tier).toBe("boutique");
+    expect(prgSplurge.defaultHotel.tier).toBe("splurge");
+    expect(prgBudget.combinedTotalGbp).toBeLessThan(prgBoutique.combinedTotalGbp);
+    expect(prgBoutique.combinedTotalGbp).toBeLessThan(prgSplurge.combinedTotalGbp);
   });
 
   it("handles seasonal routes in flexible mode (excludes summer-only DBV/PMI in Jan, includes in Jun)", () => {
@@ -202,17 +246,34 @@ describe("TwoWay multi-origin search engine", () => {
   });
 });
 
-describe("Deep links & share URL encoding", () => {
-  it("builds valid pre-filled deep links for flights, hotels, and dining", () => {
+describe("Deep links, split calculator & share URL encoding", () => {
+  it("builds valid pre-filled deep links including direct airline URLs and Skyscanner direct filter", () => {
     const gf = buildGoogleFlightsUrl("EMA", "PRG", "2027-02-12", "2027-02-15", "GBP");
     expect(gf).toContain("google.com/travel/flights");
     expect(gf).toContain("PRG");
     expect(gf).toContain("EMA");
 
-    const sky = buildSkyscannerUrl("RIX", "PRG", "2027-02-12", "2027-02-15");
+    const sky = buildSkyscannerUrl("RIX", "PRG", "2027-02-12", "2027-02-15", true);
     expect(sky).toBe(
-      "https://www.skyscanner.net/transport/flights/rix/prg/270212/270215/?adults=1&cabinclass=economy"
+      "https://www.skyscanner.net/transport/flights/rix/prg/270212/270215/?adults=1&cabinclass=economy&preferdirects=true"
     );
+
+    const skyConn = buildSkyscannerUrl("RIX", "PRG", "2027-02-12", "2027-02-15", false);
+    expect(skyConn).not.toContain("preferdirects=true");
+
+    const ryanair = buildAirlineDirectUrl("Ryanair", "EMA", "KRK", "2027-02-12", "2027-02-15");
+    expect(ryanair?.label).toBe("Book on Ryanair");
+    expect(ryanair?.url).toContain("ryanair.com");
+    expect(ryanair?.url).toContain("originIata=EMA");
+
+    const airBaltic = buildAirlineDirectUrl("airBaltic", "RIX", "PRG", "2027-02-12", "2027-02-15");
+    expect(airBaltic?.label).toBe("Book on airBaltic");
+    expect(airBaltic?.url).toContain("airbaltic.com");
+
+    const jet2 = buildAirlineDirectUrl("Jet2", "EMA", "PRG", "2027-02-12", "2027-02-15");
+    expect(jet2?.url).toContain("jet2.com/en/cheap-flights/ema/prg");
+
+    expect(buildAirlineDirectUrl("Local Base", "RIX", "RIX", "2027-02-12", "2027-02-15")).toBeNull();
 
     const bkg = buildBookingHotelUrl("Prague", "Czech Republic", "2027-02-12", "2027-02-15", 2);
     expect(bkg).toContain("booking.com/searchresults.html");
@@ -228,26 +289,56 @@ describe("Deep links & share URL encoding", () => {
     expect(gm).toContain("google.com/maps/search");
   });
 
-  it("round-trips SearchQuery via URL query parameters and formats WhatsApp summary", () => {
+  it("calculates 50/50 couple settlement accurately across flights and shared hotel", () => {
+    const travelers = [
+      { id: "t-1", name: "Bilal" },
+      { id: "t-2", name: "Ansouska" },
+    ];
+
+    const split = calculateCoupleSplit(travelers, {
+      flightByTraveler: { "t-1": "72", "t-2": "84" },
+      hotel: "140",
+      hotelPaidByTravelerId: "t-1",
+    });
+
+    // Total = 72 + 84 + 140 = 296 -> 148 each
+    // Bilal paid 72 + 140 = 212; Ansouska paid 84 -> Ansouska sends Bilal 64
+    expect(split.totalSpent).toBe(296);
+    expect(split.equalShare).toBe(148);
+    expect(split.transfers).toEqual([
+      { fromName: "Ansouska", toName: "Bilal", amount: 64 },
+    ]);
+
+    const emptySplit = calculateCoupleSplit(travelers, {
+      flightByTraveler: {},
+      hotel: "",
+      hotelPaidByTravelerId: "t-1",
+    });
+    expect(emptySplit.totalSpent).toBe(0);
+    expect(emptySplit.transfers).toEqual([]);
+  });
+
+  it("round-trips SearchQuery with hotelTier and dest slug via URL query parameters", () => {
     const fallback = buildDefaultSearchQuery("2026-12-10");
     const custom = {
       ...fallback,
       dateMode: "flexible" as const,
       flexibleMonth: "2027-03",
+      hotelTier: "splurge" as const,
       sameAirportOnly: true,
       includeVisitHome: true,
       currency: "EUR" as const,
     };
 
-    const qs = encodeSearchQueryToParams(custom);
+    const qs = encodeSearchQueryToParams(custom, "prague");
     const decoded = decodeSearchQueryFromParams(qs, fallback);
     expect(decoded.dateMode).toBe("flexible");
     expect(decoded.flexibleMonth).toBe("2027-03");
+    expect(decoded.hotelTier).toBe("splurge");
     expect(decoded.sameAirportOnly).toBe(true);
     expect(decoded.includeVisitHome).toBe(true);
     expect(decoded.currency).toBe("EUR");
-    expect(decoded.travelers[0].airportCode).toBe("EMA");
-    expect(decoded.travelers[1].airportCode).toBe("RIX");
+    expect(extractDestSlugFromParams(qs)).toBe("prague");
 
     const res = searchMeetupTrips(fallback, "2026-12-10");
     const top = res.matches[0];

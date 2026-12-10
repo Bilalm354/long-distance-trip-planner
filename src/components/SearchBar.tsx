@@ -16,6 +16,7 @@ import type {
   DayPreference,
   DestinationVibe,
   FlexibleLength,
+  HotelTier,
   SearchQuery,
   SortOption,
   TravelerInput,
@@ -35,6 +36,19 @@ const VIBE_OPTIONS: Array<{ value: DestinationVibe; label: string }> = [
   { value: "foodie", label: "Foodie" },
   { value: "warm_sun", label: "Warm Sun" },
 ];
+
+const NEARBY_HUBS: Record<string, string[]> = {
+  EMA: ["BHX", "MAN", "STN"],
+  BHX: ["EMA", "MAN", "STN"],
+  MAN: ["EMA", "BHX", "LBA"],
+  STN: ["LTN", "LGW", "LHR"],
+  LTN: ["STN", "LGW", "LHR"],
+  LGW: ["STN", "LTN", "LHR"],
+  LHR: ["LGW", "STN", "LTN"],
+  RIX: ["VNO", "TLL"],
+  VNO: ["RIX", "TLL"],
+  TLL: ["RIX", "VNO"],
+};
 
 export function SearchBar({ query, referenceIso, onChange }: SearchBarProps) {
   const monthOptions = getFlexibleMonthOptions(referenceIso);
@@ -131,68 +145,88 @@ export function SearchBar({ query, referenceIso, onChange }: SearchBarProps) {
       </div>
 
       <div className={styles.travelersGrid}>
-        {query.travelers.map((t, idx) => (
-          <div key={t.id} className={styles.travelerCard}>
-            <div className={styles.travelerTop}>
-              <input
-                id={`traveler-name-${idx}`}
-                type="text"
-                value={t.name}
-                onChange={(e) => updateTraveler(idx, { name: e.target.value })}
-                className={styles.nameInput}
-                aria-label={`Traveler ${idx + 1} name`}
-                placeholder={`Traveler ${idx + 1}`}
-              />
-              {query.travelers.length > 2 && (
-                <button
-                  type="button"
-                  onClick={() => removeTraveler(idx)}
-                  className={styles.removeBtn}
-                  aria-label={`Remove ${t.name}`}
-                >
-                  <Trash2 size={14} />
-                </button>
+        {query.travelers.map((t, idx) => {
+          const nearbyCodes = NEARBY_HUBS[t.airportCode.toUpperCase()] ?? [];
+          return (
+            <div key={t.id} className={styles.travelerCard}>
+              <div className={styles.travelerTop}>
+                <input
+                  id={`traveler-name-${idx}`}
+                  type="text"
+                  value={t.name}
+                  onChange={(e) => updateTraveler(idx, { name: e.target.value })}
+                  className={styles.nameInput}
+                  aria-label={`Traveler ${idx + 1} name`}
+                  placeholder={`Traveler ${idx + 1}`}
+                />
+                {query.travelers.length > 2 && (
+                  <button
+                    type="button"
+                    onClick={() => removeTraveler(idx)}
+                    className={styles.removeBtn}
+                    aria-label={`Remove ${t.name}`}
+                  >
+                    <Trash2 size={14} />
+                  </button>
+                )}
+              </div>
+
+              <div className={styles.travelerControls}>
+                <div className={styles.airportCol}>
+                  <span className={styles.microLabel}>Departure</span>
+                  <AirportSelect
+                    id={`traveler-airport-${idx}`}
+                    value={t.airportCode}
+                    onChange={(code) =>
+                      updateTraveler(idx, { airportCode: code })
+                    }
+                    label={`${t.name} departure airport`}
+                  />
+                </div>
+
+                <div className={styles.bagCol}>
+                  <label
+                    htmlFor={`traveler-bag-${idx}`}
+                    className={styles.microLabel}
+                  >
+                    Bag tier
+                  </label>
+                  <select
+                    id={`traveler-bag-${idx}`}
+                    value={t.baggageTier}
+                    onChange={(e) =>
+                      updateTraveler(idx, {
+                        baggageTier: e.target.value as BaggageTier,
+                      })
+                    }
+                    className={styles.selectInput}
+                  >
+                    <option value="underseat">Under-seat (free)</option>
+                    <option value="cabin">Overhead cabin</option>
+                    <option value="checked">20kg checked</option>
+                  </select>
+                </div>
+              </div>
+
+              {nearbyCodes.length > 0 && (
+                <div className={styles.nearbyRow}>
+                  <span className={styles.nearbyLabel}>Try nearby:</span>
+                  {nearbyCodes.map((code) => (
+                    <button
+                      key={code}
+                      id={`nearby-${idx}-${code}`}
+                      type="button"
+                      className={`${styles.nearbyChip} mono`}
+                      onClick={() => updateTraveler(idx, { airportCode: code })}
+                    >
+                      {code}
+                    </button>
+                  ))}
+                </div>
               )}
             </div>
-
-            <div className={styles.travelerControls}>
-              <div className={styles.airportCol}>
-                <span className={styles.microLabel}>Departure</span>
-                <AirportSelect
-                  id={`traveler-airport-${idx}`}
-                  value={t.airportCode}
-                  onChange={(code) =>
-                    updateTraveler(idx, { airportCode: code })
-                  }
-                  label={`${t.name} departure airport`}
-                />
-              </div>
-
-              <div className={styles.bagCol}>
-                <label
-                  htmlFor={`traveler-bag-${idx}`}
-                  className={styles.microLabel}
-                >
-                  Bag tier
-                </label>
-                <select
-                  id={`traveler-bag-${idx}`}
-                  value={t.baggageTier}
-                  onChange={(e) =>
-                    updateTraveler(idx, {
-                      baggageTier: e.target.value as BaggageTier,
-                    })
-                  }
-                  className={styles.selectInput}
-                >
-                  <option value="underseat">Under-seat (free)</option>
-                  <option value="cabin">Overhead cabin</option>
-                  <option value="checked">20kg checked</option>
-                </select>
-              </div>
-            </div>
-          </div>
-        ))}
+          );
+        })}
       </div>
 
       {/* Row 2: Dates Mode (Exact vs Flexible) */}
@@ -388,6 +422,36 @@ export function SearchBar({ query, referenceIso, onChange }: SearchBarProps) {
         </div>
 
         <div className={styles.filterControls}>
+          <div className={styles.tierControl}>
+            <span className={styles.microLabel}>Stay tier</span>
+            <div
+              className={styles.tierSwitch}
+              role="group"
+              aria-label="Default hotel stay tier"
+            >
+              {(
+                [
+                  { value: "budget", label: "Budget" },
+                  { value: "boutique", label: "Boutique" },
+                  { value: "splurge", label: "Splurge" },
+                ] as Array<{ value: HotelTier; label: string }>
+              ).map((tier) => (
+                <button
+                  key={tier.value}
+                  id={`stay-tier-${tier.value}-btn`}
+                  type="button"
+                  className={`${styles.tierBtn} ${
+                    query.hotelTier === tier.value ? styles.tierBtnActive : ""
+                  }`}
+                  onClick={() => onChange({ ...query, hotelTier: tier.value })}
+                  aria-pressed={query.hotelTier === tier.value}
+                >
+                  {tier.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
           <div className={styles.budgetControl}>
             <label htmlFor="budget-cap-range" className={styles.microLabel}>
               Max total:{" "}
