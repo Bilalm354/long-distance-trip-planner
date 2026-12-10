@@ -1,0 +1,402 @@
+.panel {
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-lg);
+  padding: 20px;
+  box-shadow: var(--shadow-sm);
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.sectionHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.sectionLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: var(--text-ink);
+}
+
+.addTravelerBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 11px;
+  border-radius: var(--radius-pill);
+  border: 1px dashed var(--border-strong);
+  background-color: transparent;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--text-slate);
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: background-color 130ms ease, color 130ms ease;
+}
+
+.addTravelerBtn:hover {
+  background-color: var(--bg-sand);
+  color: var(--text-ink);
+}
+
+.travelersGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(270px, 1fr));
+  gap: 12px;
+}
+
+.travelerCard {
+  background-color: var(--bg-canvas);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-md);
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.travelerTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.nameInput {
+  border: none;
+  background: transparent;
+  font-weight: 700;
+  font-size: 0.9375rem;
+  color: var(--text-ink);
+  padding: 2px 4px;
+  border-radius: 4px;
+  width: 100%;
+  border-bottom: 1px solid transparent;
+}
+
+.nameInput:hover,
+.nameInput:focus {
+  border-bottom-color: var(--border-strong);
+  background-color: var(--bg-surface);
+  outline: none;
+}
+
+.removeBtn {
+  border: none;
+  background: transparent;
+  color: var(--text-slate);
+  padding: 4px;
+  border-radius: 6px;
+}
+
+.removeBtn:hover {
+  background-color: var(--bg-sand);
+  color: var(--accent-terracotta);
+}
+
+.travelerControls {
+  display: grid;
+  grid-template-columns: 1.45fr 1fr;
+  gap: 8px;
+}
+
+.airportCol,
+.bagCol {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.microLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--text-slate);
+}
+
+.selectInput,
+.dateInput {
+  width: 100%;
+  padding: 7px 10px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-strong);
+  background-color: var(--bg-surface);
+  font-size: 0.85rem;
+  font-weight: 500;
+  color: var(--text-ink);
+  min-height: 36px;
+}
+
+.datesRow {
+  border-top: 1px solid var(--border-hairline);
+  padding-top: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.datesHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.modeSwitch {
+  display: inline-flex;
+  background-color: var(--bg-sand);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-sm);
+  padding: 3px;
+}
+
+.modeBtn {
+  border: none;
+  background: transparent;
+  padding: 6px 14px;
+  border-radius: 6px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--text-slate);
+  transition: background-color 130ms ease, color 130ms ease;
+}
+
+.modeBtnActive {
+  background-color: var(--bg-surface);
+  color: var(--text-ink);
+  box-shadow: var(--shadow-sm);
+}
+
+.exactControls {
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.dateField {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 155px;
+}
+
+.nightsPill {
+  background-color: var(--bg-sand);
+  color: var(--text-ink);
+  font-size: 0.85rem;
+  font-weight: 600;
+  padding: 8px 12px;
+  border-radius: var(--radius-sm);
+  min-height: 36px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.presetGroup {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+  margin-left: auto;
+}
+
+.presetBtn {
+  border: 1px solid var(--border-hairline);
+  background-color: var(--bg-canvas);
+  color: var(--text-ink);
+  font-size: 0.8rem;
+  font-weight: 600;
+  padding: 7px 11px;
+  border-radius: var(--radius-pill);
+  transition: background-color 130ms ease, border-color 130ms ease;
+}
+
+.presetBtn:hover {
+  background-color: var(--bg-sand);
+  border-color: var(--border-strong);
+}
+
+.flexibleControls {
+  display: grid;
+  grid-template-columns: minmax(190px, 1fr) minmax(190px, 1fr) 1.5fr;
+  gap: 12px;
+  align-items: end;
+}
+
+.flexField,
+.flexDaysWrap {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.dayPills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.dayPill {
+  border: 1px solid var(--border-strong);
+  background-color: var(--bg-surface);
+  color: var(--text-slate);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  padding: 7px 11px;
+  border-radius: var(--radius-sm);
+  min-height: 36px;
+  transition: all 130ms ease;
+}
+
+.dayPill:hover {
+  background-color: var(--bg-sand);
+  color: var(--text-ink);
+}
+
+.dayPillActive {
+  background-color: var(--text-ink);
+  border-color: var(--text-ink);
+  color: #ffffff;
+}
+
+.filtersRow {
+  border-top: 1px solid var(--border-hairline);
+  padding-top: 16px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.vibeGroup {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+
+.vibeChip {
+  border: 1px solid var(--border-hairline);
+  background-color: var(--bg-canvas);
+  color: var(--text-slate);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  padding: 7px 13px;
+  border-radius: var(--radius-pill);
+  transition: all 130ms ease;
+}
+
+.vibeChip:hover {
+  background-color: var(--bg-sand);
+  color: var(--text-ink);
+}
+
+.vibeChipActive {
+  background-color: var(--accent-terracotta);
+  border-color: var(--accent-terracotta);
+  color: #ffffff;
+}
+
+.filterControls {
+  display: flex;
+  align-items: flex-end;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.budgetControl {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 155px;
+}
+
+.rangeInput {
+  accent-color: var(--accent-terracotta);
+  width: 100%;
+  cursor: pointer;
+}
+
+.compactField {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 150px;
+}
+
+.togglesBar {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  flex-wrap: wrap;
+  padding-top: 4px;
+}
+
+.toggleLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 0.83rem;
+  font-weight: 500;
+  color: var(--text-slate);
+  cursor: pointer;
+}
+
+.toggleLabel input[type="checkbox"] {
+  accent-color: var(--accent-terracotta);
+  width: 16px;
+  height: 16px;
+  cursor: pointer;
+}
+
+@media (max-width: 860px) {
+  .flexibleControls {
+    grid-template-columns: 1fr;
+  }
+
+  .presetGroup {
+    margin-left: 0;
+  }
+}
+
+@media (max-width: 640px) {
+  .panel {
+    padding: 16px;
+  }
+
+  .travelerControls {
+    grid-template-columns: 1fr;
+  }
+
+  .exactControls {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .dateField {
+    width: 100%;
+  }
+
+  .filterControls {
+    width: 100%;
+  }
+
+  .budgetControl,
+  .compactField {
+    flex: 1 1 140px;
+  }
+}

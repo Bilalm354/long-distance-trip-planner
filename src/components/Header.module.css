@@ -1,0 +1,168 @@
+.header {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  background-color: rgba(247, 244, 238, 0.92);
+  backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--border-hairline);
+}
+
+.inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 66px;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+}
+
+.logoMark {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background-color: var(--accent-terracotta);
+  color: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.brandText {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.brandName {
+  font-family: var(--font-display);
+  font-size: 1.35rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--text-ink);
+}
+
+.brandTag {
+  font-size: 0.8125rem;
+  color: var(--text-slate);
+  font-weight: 500;
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.liveTag {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--status-sage);
+  background-color: var(--status-sage-tint);
+  padding: 4px 10px;
+  border-radius: var(--radius-pill);
+}
+
+.currencyGroup {
+  display: inline-flex;
+  background-color: var(--bg-sand);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-sm);
+  padding: 2px;
+}
+
+.currencyBtn {
+  border: none;
+  background: transparent;
+  padding: 6px 10px;
+  border-radius: 6px;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--text-slate);
+  white-space: nowrap;
+  transition: background-color 140ms ease, color 140ms ease;
+}
+
+.currencyBtnActive {
+  background-color: var(--bg-surface);
+  color: var(--text-ink);
+  box-shadow: var(--shadow-sm);
+}
+
+.boardBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  background-color: var(--bg-surface);
+  color: var(--text-ink);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  padding: 7px 12px;
+  font-size: 0.875rem;
+  font-weight: 600;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: background-color 140ms ease;
+}
+
+.boardBtn:hover {
+  background-color: var(--bg-sand);
+}
+
+.countBadge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: var(--radius-pill);
+  background-color: var(--accent-terracotta-tint);
+  color: var(--accent-terracotta);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+@media (max-width: 640px) {
+  .brandTag {
+    display: none;
+  }
+
+  .logoMark {
+    width: 30px;
+    height: 30px;
+    border-radius: 8px;
+  }
+
+  .brandName {
+    font-size: 1.15rem;
+  }
+
+  .actions {
+    gap: 6px;
+  }
+
+  .currencyBtn {
+    padding: 5px 7px;
+    font-size: 0.72rem;
+  }
+
+  .boardBtn {
+    padding: 5px 8px;
+    font-size: 0.75rem;
+    gap: 5px;
+  }
+
+  .countBadge {
+    min-width: 18px;
+    height: 18px;
+    padding: 0 4px;
+    font-size: 0.7rem;
+  }
+}
