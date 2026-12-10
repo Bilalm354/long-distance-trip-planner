@@ -102,6 +102,47 @@ export function ShortlistDrawer({
             </div>
           ) : (
             <div className={styles.list}>
+              {savedTrips.length >= 2 && (() => {
+                const cheapest = [...savedTrips].sort(
+                  (a, b) => a.combinedTotalGbp - b.combinedTotalGbp
+                )[0];
+                const bestSync = [...savedTrips].sort(
+                  (a, b) =>
+                    (a.sameAirport === b.sameAirport
+                      ? 0
+                      : a.sameAirport
+                        ? -1
+                        : 1) || a.arrivalGapMinutes - b.arrivalGapMinutes
+                )[0];
+                return (
+                  <div className={styles.compareBanner}>
+                    <div className={styles.compareItem}>
+                      <span className={styles.compareLabel}>Cheapest saved</span>
+                      <strong>
+                        {cheapest.city}{" "}
+                        <span className="mono">
+                          ({formatMoney(cheapest.combinedTotalGbp, currency)})
+                        </span>
+                      </strong>
+                    </div>
+                    <div className={styles.compareItem}>
+                      <span className={styles.compareLabel}>
+                        Tightest arrival sync
+                      </span>
+                      <strong>
+                        {bestSync.city}{" "}
+                        <span className="mono">
+                          (
+                          {bestSync.sameAirport
+                            ? `${bestSync.arrivalGapMinutes}m gap`
+                            : "Split airports"}
+                          )
+                        </span>
+                      </strong>
+                    </div>
+                  </div>
+                );
+              })()}
               {savedTrips.map((trip) => {
                 const progress = getChecklistProgress(trip);
                 const perPerson = Math.round(

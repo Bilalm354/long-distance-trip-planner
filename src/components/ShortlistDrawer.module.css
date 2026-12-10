@@ -93,6 +93,31 @@
   gap: 12px;
 }
 
+.compareBanner {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  background-color: var(--bg-sand);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-md);
+  padding: 11px 13px;
+}
+
+.compareItem {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 0.825rem;
+}
+
+.compareLabel {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--text-slate);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
 .card {
   background-color: var(--bg-surface);
   border: 1px solid var(--border-hairline);

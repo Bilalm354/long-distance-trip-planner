@@ -166,3 +166,28 @@
     font-size: 0.7rem;
   }
 }
+
+@media (max-width: 420px) {
+  .inner {
+    gap: 8px;
+  }
+
+  .brand {
+    gap: 7px;
+  }
+
+  .brandName {
+    font-size: 1.05rem;
+  }
+
+  .currencyBtn {
+    padding: 4px 6px;
+    font-size: 0.7rem;
+  }
+
+  .boardBtn {
+    padding: 4px 7px;
+    font-size: 0.72rem;
+    gap: 4px;
+  }
+}

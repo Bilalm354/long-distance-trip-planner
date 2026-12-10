@@ -14,12 +14,16 @@ import type {
   FlexibleLength,
   FlightPairing,
   HotelOption,
+  HotelTier,
   SearchQuery,
   SortOption,
   TravelerInput,
 } from "@/lib/types";
 
-export function encodeSearchQueryToParams(query: SearchQuery): string {
+export function encodeSearchQueryToParams(
+  query: SearchQuery,
+  selectedDestSlug?: string | null
+): string {
   const params = new URLSearchParams();
   const travelerStr = query.travelers
     .map(
@@ -36,6 +40,7 @@ export function encodeSearchQueryToParams(query: SearchQuery): string {
   params.set("len", query.flexibleLength);
   params.set("day", query.dayPreference);
   params.set("vibe", query.vibe);
+  params.set("tier", query.hotelTier);
   params.set("cap", String(query.maxBudgetGbp));
   params.set("gap", String(query.maxArrivalGapMins));
   if (query.sameAirportOnly) params.set("same", "1");
@@ -43,8 +48,23 @@ export function encodeSearchQueryToParams(query: SearchQuery): string {
   if (!query.directOnly) params.set("conn", "1");
   params.set("sort", query.sortBy);
   params.set("curr", query.currency);
+  if (selectedDestSlug) params.set("dest", selectedDestSlug);
 
   return params.toString();
+}
+
+export function extractDestSlugFromParams(searchString: string): string | null {
+  try {
+    const clean = searchString.startsWith("?")
+      ? searchString.slice(1)
+      : searchString;
+    if (!clean) return null;
+    const params = new URLSearchParams(clean);
+    const dest = params.get("dest");
+    return dest ? dest.trim().toLowerCase() : null;
+  } catch {
+    return null;
+  }
 }
 
 export function decodeSearchQueryFromParams(
@@ -91,6 +111,11 @@ export function decodeSearchQueryFromParams(
       (params.get("day") as DayPreference) || fallback.dayPreference;
     const vibe =
       (params.get("vibe") as DestinationVibe) || fallback.vibe;
+    const rawTier = params.get("tier") as HotelTier | null;
+    const hotelTier: HotelTier =
+      rawTier === "budget" || rawTier === "boutique" || rawTier === "splurge"
+        ? rawTier
+        : fallback.hotelTier;
     const cap = Number(params.get("cap") || fallback.maxBudgetGbp);
     const gap = Number(params.get("gap") || fallback.maxArrivalGapMins);
     const sortBy = (params.get("sort") as SortOption) || fallback.sortBy;
@@ -116,6 +141,7 @@ export function decodeSearchQueryFromParams(
       )
         ? vibe
         : fallback.vibe,
+      hotelTier,
       maxBudgetGbp: Number.isFinite(cap) ? cap : fallback.maxBudgetGbp,
       maxArrivalGapMins: Number.isFinite(gap) ? gap : fallback.maxArrivalGapMins,
       sameAirportOnly: params.get("same") === "1",
@@ -158,7 +184,8 @@ export function buildWhatsAppSummary(
         leg.originCode,
         leg.destAirportCode,
         match.departDate,
-        match.returnDate
+        match.returnDate,
+        leg.isDirect
       );
       lines.push(
         `- ${leg.travelerName}: ${leg.originCode} → ${leg.destAirportCode} (${leg.airline}, lands ${leg.arriveLocal}) ~${formatMoney(leg.totalFlightGbp, currency)} | ${link}`

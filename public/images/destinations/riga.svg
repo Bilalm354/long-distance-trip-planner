@@ -1,0 +1,131 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 600" role="img" aria-label="Riga Old Town golden-hour skyline along the Daugava River">
+  <defs>
+    <linearGradient id="rigaSky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#D97B4A"/>
+      <stop offset="48%" stop-color="#F0BA7A"/>
+      <stop offset="100%" stop-color="#F9E5C1"/>
+    </linearGradient>
+    <linearGradient id="rigaRiver" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#758B94"/>
+      <stop offset="55%" stop-color="#485B68"/>
+      <stop offset="100%" stop-color="#2B3742"/>
+    </linearGradient>
+    <radialGradient id="rigaSun" cx="62%" cy="44%" r="32%">
+      <stop offset="0%" stop-color="#FFF7DC" stop-opacity="0.95"/>
+      <stop offset="65%" stop-color="#FAD08C" stop-opacity="0.35"/>
+      <stop offset="100%" stop-color="#FAD08C" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+
+  <!-- Sky & Sunset Glow -->
+  <rect width="900" height="600" fill="url(#rigaSky)"/>
+  <circle cx="560" cy="260" r="220" fill="url(#rigaSun)"/>
+  <circle cx="560" cy="265" r="46" fill="#FFF7DF" opacity="0.9"/>
+
+  <!-- Distant clouds -->
+  <ellipse cx="220" cy="140" rx="135" ry="20" fill="#FFE6BF" opacity="0.45"/>
+  <ellipse cx="680" cy="120" rx="160" ry="22" fill="#FFE6BF" opacity="0.38"/>
+
+  <!-- Daugava River -->
+  <rect y="390" width="900" height="210" fill="url(#rigaRiver)"/>
+  <!-- Sun reflection ripples -->
+  <g fill="#FAD89A" opacity="0.42">
+    <rect x="520" y="405" width="84" height="5" rx="2.5"/>
+    <rect x="505" y="422" width="112" height="5" rx="2.5"/>
+    <rect x="492" y="442" width="136" height="6" rx="3"/>
+    <rect x="515" y="466" width="96" height="5" rx="2.5"/>
+    <rect x="530" y="492" width="66" height="4" rx="2"/>
+    <rect x="538" y="518" width="48" height="4" rx="2"/>
+  </g>
+
+  <!-- Left Bank distant haze -->
+  <path d="M0,390 L0,360 L120,352 L210,362 L320,356 L420,365 L520,360 L640,354 L760,362 L900,352 L900,390 Z" fill="#8C5947" opacity="0.35"/>
+
+  <!-- Old Riga Hanseatic Gables & Houses -->
+  <g fill="#5C3228">
+    <rect x="35" y="320" width="66" height="70"/>
+    <polygon points="35,320 68,288 101,320" fill="#A64628"/>
+    <rect x="108" y="310" width="54" height="80" fill="#7D4937"/>
+    <polygon points="108,310 135,280 162,310" fill="#BA5434"/>
+    <rect x="166" y="328" width="60" height="62"/>
+    <rect x="232" y="302" width="70" height="88" fill="#8C412B"/>
+    <polygon points="232,302 267,268 302,302" fill="#C45531"/>
+
+    <!-- House of the Blackheads stepped gable -->
+    <rect x="315" y="294" width="76" height="96" fill="#B5492B"/>
+    <polygon points="315,294 328,280 340,280 340,266 366,266 366,280 378,280 391,294" fill="#C9643B"/>
+    <g fill="#FDE6BC" opacity="0.78">
+      <rect x="328" y="312" width="12" height="20" rx="2"/>
+      <rect x="347" y="312" width="12" height="20" rx="2"/>
+      <rect x="366" y="312" width="12" height="20" rx="2"/>
+      <rect x="328" y="344" width="12" height="22" rx="2"/>
+      <rect x="347" y="344" width="12" height="22" rx="2"/>
+      <rect x="366" y="344" width="12" height="22" rx="2"/>
+    </g>
+
+    <!-- Riga Dome Cathedral tower -->
+    <rect x="405" y="276" width="52" height="114" fill="#6B372B"/>
+    <polygon points="415,276 431,210 447,276" fill="#293E3B"/>
+    <circle cx="431" cy="248" r="10" fill="#293E3B"/>
+    <rect x="429" y="196" width="4" height="20" fill="#293E3B"/>
+
+    <!-- Townhouses center-right -->
+    <rect x="462" y="318" width="64" height="72" fill="#784233"/>
+    <polygon points="462,318 494,286 526,318" fill="#B24E2E"/>
+    <rect x="530" y="324" width="58" height="66" fill="#5D3329"/>
+  </g>
+
+  <!-- St. Peter's Church Tall Gothic Spire -->
+  <g>
+    <rect x="606" y="232" width="58" height="158" fill="#7D3B2A"/>
+    <rect x="615" y="196" width="40" height="40" fill="#914632"/>
+    <!-- Octagonal tier + spire -->
+    <rect x="623" y="164" width="24" height="34" fill="#233735"/>
+    <polygon points="622,164 635,64 648,164" fill="#1E2F2D"/>
+    <line x1="635" y1="48" x2="635" y2="66" stroke="#1E2F2D" stroke-width="3"/>
+    <circle cx="635" cy="48" r="4" fill="#F2B857"/>
+  </g>
+
+  <!-- Right riverside buildings & Art Nouveau domes -->
+  <g fill="#533028">
+    <rect x="672" y="314" width="68" height="76" fill="#6F3C2E"/>
+    <polygon points="672,314 706,282 740,314" fill="#B55436"/>
+    <rect x="746" y="302" width="76" height="88" fill="#60362B"/>
+    <path d="M766,302 Q784,264 802,302 Z" fill="#29403C"/>
+    <rect x="826" y="322" width="74" height="68" fill="#4B2B24"/>
+  </g>
+
+  <!-- Cable-stayed Vanšu Bridge silhouette in background left -->
+  <g stroke="#2B3742" stroke-opacity="0.55" fill="none">
+    <line x1="88" y1="226" x2="88" y2="390" stroke-width="5"/>
+    <line x1="88" y1="232" x2="10" y2="375" stroke-width="1.5"/>
+    <line x1="88" y1="232" x2="190" y2="375" stroke-width="1.5"/>
+    <line x1="88" y1="252" x2="210" y2="375" stroke-width="1.2"/>
+    <line x1="0" y1="376" x2="260" y2="376" stroke-width="4"/>
+  </g>
+
+  <!-- Embankment Promenade & Silhouetted Trees -->
+  <rect y="384" width="900" height="8" fill="#2A2628"/>
+  <g fill="#1F2427" opacity="0.88">
+    <circle cx="48" cy="374" r="14"/>
+    <circle cx="72" cy="376" r="11"/>
+    <circle cx="298" cy="376" r="12"/>
+    <circle cx="585" cy="375" r="13"/>
+    <circle cx="852" cy="373" r="15"/>
+  </g>
+
+  <!-- Warm window specks across waterfront -->
+  <g fill="#FFE2A3" opacity="0.82">
+    <rect x="52" y="336" width="8" height="11" rx="1"/>
+    <rect x="74" y="336" width="8" height="11" rx="1"/>
+    <rect x="122" y="328" width="9" height="12" rx="1"/>
+    <rect x="248" y="320" width="9" height="12" rx="1"/>
+    <rect x="274" y="320" width="9" height="12" rx="1"/>
+    <rect x="478" y="336" width="9" height="11" rx="1"/>
+    <rect x="502" y="336" width="9" height="11" rx="1"/>
+    <rect x="690" y="332" width="10" height="12" rx="1"/>
+    <rect x="712" y="332" width="10" height="12" rx="1"/>
+    <rect x="765" y="324" width="10" height="14" rx="1"/>
+    <rect x="788" y="324" width="10" height="14" rx="1"/>
+  </g>
+</svg>

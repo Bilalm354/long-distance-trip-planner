@@ -363,6 +363,73 @@
   cursor: pointer;
 }
 
+.nearbyRow {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.nearbyLabel {
+  font-size: 0.72rem;
+  color: var(--text-slate);
+  font-weight: 500;
+}
+
+.nearbyChip {
+  border: 1px solid var(--border-hairline);
+  background-color: var(--bg-surface);
+  color: var(--text-slate);
+  font-size: 0.72rem;
+  font-weight: 600;
+  padding: 2px 7px;
+  border-radius: 5px;
+  transition: all 120ms ease;
+}
+
+.nearbyChip:hover {
+  background-color: var(--bg-sand);
+  border-color: var(--border-strong);
+  color: var(--text-ink);
+}
+
+.tierControl {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.tierSwitch {
+  display: inline-flex;
+  background-color: var(--bg-sand);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-sm);
+  padding: 2px;
+  min-height: 36px;
+}
+
+.tierBtn {
+  border: none;
+  background: transparent;
+  padding: 5px 10px;
+  border-radius: 6px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--text-slate);
+  white-space: nowrap;
+  transition: background-color 130ms ease, color 130ms ease;
+}
+
+.tierBtn:hover {
+  color: var(--text-ink);
+}
+
+.tierBtnActive {
+  background-color: var(--bg-surface);
+  color: var(--text-ink);
+  box-shadow: var(--shadow-sm);
+}
+
 @media (max-width: 860px) {
   .flexibleControls {
     grid-template-columns: 1fr;
@@ -396,7 +463,9 @@
   }
 
   .budgetControl,
-  .compactField {
+  .compactField,
+  .tierControl {
     flex: 1 1 140px;
   }
 }
+

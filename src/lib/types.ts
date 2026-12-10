@@ -56,6 +56,7 @@ export interface SearchQuery {
   flexibleLength: FlexibleLength;
   dayPreference: DayPreference;
   vibe: DestinationVibe;
+  hotelTier: HotelTier;
   maxBudgetGbp: number; // >= 1500 treated as no upper cap
   maxArrivalGapMins: number; // 0 = any
   sameAirportOnly: boolean;
@@ -201,6 +202,12 @@ export interface SearchResponse {
   generatedAtIso: string;
 }
 
+export interface ActualTripCosts {
+  flightByTraveler: Record<string, string>;
+  hotel: string;
+  hotelPaidByTravelerId: string;
+}
+
 export interface SavedChecklistState {
   flightBookedByTraveler: Record<
     string,
@@ -213,6 +220,7 @@ export interface SavedChecklistState {
   hotelNote: string;
   foodDealBooked: boolean;
   notes: string;
+  actualCosts?: ActualTripCosts;
 }
 
 export interface SavedTripPlan {

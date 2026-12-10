@@ -736,6 +736,93 @@
   margin-top: 2px;
 }
 
+.splitCard {
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-md);
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.splitGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 10px;
+}
+
+.splitField {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.splitLabel {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--text-slate);
+}
+
+.splitInputWrap {
+  display: flex;
+  align-items: center;
+  border: 1px solid var(--border-strong);
+  border-radius: 6px;
+  background-color: var(--bg-canvas);
+  overflow: hidden;
+}
+
+.splitPrefix {
+  padding: 0 9px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--text-slate);
+  border-right: 1px solid var(--border-hairline);
+}
+
+.splitInput {
+  border: none;
+  background: transparent;
+  width: 100%;
+  padding: 7px 9px;
+  font-size: 0.85rem;
+  outline: none;
+}
+
+.splitSelect {
+  width: 100%;
+  padding: 7px 9px;
+  border: 1px solid var(--border-strong);
+  border-radius: 6px;
+  background-color: var(--bg-canvas);
+  font-size: 0.85rem;
+}
+
+.splitResult {
+  background-color: var(--status-sage-tint);
+  color: var(--status-sage);
+  border-radius: 8px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.83rem;
+}
+
+.splitStatsRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.splitTransfer {
+  font-weight: 700;
+  color: var(--text-ink);
+}
+
 @media (max-width: 640px) {
   .saveActionBtn {
     margin-left: 0;
@@ -746,3 +833,4 @@
     gap: 6px;
   }
 }
+
