@@ -918,7 +918,7 @@ function TripDetailDrawerInner({
                                 },
                               })
                             }
-                            placeholder="Optional PNR / flight time note (e.g. FR1664 · Ref X8K2)"
+                            placeholder="PNR / flight note (e.g. FR1664 · X8K2)"
                             className={styles.checkInput}
                           />
                         )}
@@ -1187,7 +1187,7 @@ function TripDetailDrawerInner({
 
         {/* Sticky Cost Summary Footer */}
         <footer className={styles.stickyFooter}>
-          <div>
+          <div className={styles.footerSummary}>
             <div className={styles.footerTotalRow}>
               <span className={`${styles.footerPrice} mono`}>
                 {formatMoney(combinedTotalGbp, currency)}
@@ -1205,7 +1205,7 @@ function TripDetailDrawerInner({
 
           <button
             type="button"
-            className="btn-primary"
+            className={`btn-primary ${styles.footerSaveBtn}`}
             onClick={() =>
               onToggleSave(
                 {

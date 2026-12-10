@@ -143,6 +143,12 @@
   background-color: var(--bg-surface);
   border-bottom: 1px solid var(--border-hairline);
   overflow-x: auto;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.tabBar::-webkit-scrollbar {
+  display: none;
 }
 
 .tabBtn {
@@ -713,6 +719,10 @@
   flex-shrink: 0;
 }
 
+.footerSummary {
+  min-width: 0;
+}
+
 .footerTotalRow {
   display: flex;
   align-items: baseline;
@@ -734,6 +744,11 @@
   font-size: 0.76rem;
   color: var(--text-slate);
   margin-top: 2px;
+}
+
+.footerSaveBtn {
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .splitCard {
@@ -831,6 +846,55 @@
   .timelineRow {
     grid-template-columns: 1fr;
     gap: 6px;
+  }
+}
+
+@media (max-width: 520px) {
+  .actionStrip {
+    padding: 8px 12px;
+    gap: 6px;
+  }
+
+  .actionStrip :global(.btn-secondary),
+  .saveActionBtn {
+    padding: 7px 10px;
+    font-size: 0.78rem;
+    gap: 5px;
+  }
+
+  .tabBar {
+    padding: 0 6px;
+    gap: 2px;
+    overflow-x: hidden;
+  }
+
+  .tabBtn {
+    flex: 1 1 0;
+    flex-direction: column;
+    justify-content: center;
+    gap: 3px;
+    padding: 8px 4px;
+    font-size: 0.72rem;
+    line-height: 1.15;
+    min-width: 0;
+  }
+
+  .stickyFooter {
+    padding: 12px 14px;
+    gap: 10px;
+  }
+
+  .footerPrice {
+    font-size: 1.2rem;
+  }
+
+  .footerBreakdown {
+    font-size: 0.72rem;
+  }
+
+  .footerSaveBtn {
+    padding: 9px 12px;
+    font-size: 0.84rem;
   }
 }
 

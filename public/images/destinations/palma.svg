@@ -1,0 +1,178 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 600" role="img" aria-label="Palma de Mallorca Gothic La Seu Cathedral overlooking the waterfront marina at sunset">
+  <defs>
+    <linearGradient id="pmiSky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#C86B43"/>
+      <stop offset="50%" stop-color="#EDB06E"/>
+      <stop offset="100%" stop-color="#FAE3BD"/>
+    </linearGradient>
+    <linearGradient id="pmiWater" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#5E8391"/>
+      <stop offset="55%" stop-color="#355568"/>
+      <stop offset="100%" stop-color="#1E3240"/>
+    </linearGradient>
+    <radialGradient id="pmiSun" cx="48%" cy="42%" r="36%">
+      <stop offset="0%" stop-color="#FFF7DC" stop-opacity="0.95"/>
+      <stop offset="60%" stop-color="#FAD08B" stop-opacity="0.35"/>
+      <stop offset="100%" stop-color="#FAD08B" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="pmiSandstone" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#D79E62"/>
+      <stop offset="100%" stop-color="#A86D3A"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Balearic Golden Sunset Sky -->
+  <rect width="900" height="600" fill="url(#pmiSky)"/>
+  <circle cx="432" cy="252" r="235" fill="url(#pmiSun)"/>
+  <circle cx="290" cy="240" r="42" fill="#FFF7DE" opacity="0.88"/>
+
+  <!-- Soft Clouds -->
+  <ellipse cx="165" cy="128" rx="135" ry="18" fill="#FFE6C0" opacity="0.4"/>
+  <ellipse cx="710" cy="112" rx="155" ry="20" fill="#FFE6C0" opacity="0.36"/>
+
+  <!-- Distant Tramuntana Foothills -->
+  <path d="M0,360 L0,312 L110,295 L220,315 L360,305 L540,312 L710,298 L830,308 L900,296 L900,360 Z" fill="#9E5E42" opacity="0.34"/>
+
+  <!-- Parc de la Mar Pool & Palma Marina -->
+  <rect y="390" width="900" height="210" fill="url(#pmiWater)"/>
+
+  <!-- Almudaina Palace (Left of Cathedral) -->
+  <g>
+    <rect x="115" y="254" width="175" height="94" fill="#BA814B"/>
+    <rect x="135" y="228" width="44" height="26" fill="#C98F56"/>
+    <g fill="#D59D64">
+      <rect x="115" y="246" width="12" height="8"/>
+      <rect x="135" y="246" width="12" height="8"/>
+      <rect x="184" y="246" width="12" height="8"/>
+      <rect x="204" y="246" width="12" height="8"/>
+      <rect x="224" y="246" width="12" height="8"/>
+      <rect x="244" y="246" width="12" height="8"/>
+    </g>
+    <g fill="#FFE2A3" opacity="0.78">
+      <path d="M196,294 L196,274 Q203,265 210,274 L210,294 Z"/>
+      <path d="M224,294 L224,274 Q231,265 238,274 L238,294 Z"/>
+      <path d="M252,294 L252,274 Q259,265 266,274 L266,294 Z"/>
+    </g>
+  </g>
+
+  <!-- Iconic Gothic La Seu Cathedral -->
+  <g>
+    <!-- Main Nave & Sanctuary Mass -->
+    <rect x="292" y="182" width="296" height="166" fill="url(#pmiSandstone)"/>
+    <!-- Side Aisle Lower Tier -->
+    <rect x="282" y="246" width="316" height="102" fill="#B3743F"/>
+
+    <!-- Bell Tower / West Facade Portal -->
+    <rect x="292" y="136" width="56" height="212" fill="#C98C53"/>
+    <polygon points="292,136 320,86 348,136" fill="#B3743F"/>
+    <rect x="318" y="72" width="4" height="18" fill="#8E572C"/>
+
+    <!-- Gothic Pinnacle Spires & Flying Buttresses -->
+    <g fill="#DFAA6E">
+      <rect x="364" y="152" width="10" height="96"/>
+      <polygon points="362,152 369,122 376,152"/>
+      <rect x="404" y="152" width="10" height="96"/>
+      <polygon points="402,152 409,122 416,152"/>
+      <rect x="444" y="152" width="10" height="96"/>
+      <polygon points="442,152 449,122 456,152"/>
+      <rect x="484" y="152" width="10" height="96"/>
+      <polygon points="482,152 489,122 496,152"/>
+      <rect x="524" y="152" width="10" height="96"/>
+      <polygon points="522,152 529,122 536,152"/>
+      <rect x="564" y="152" width="10" height="96"/>
+      <polygon points="562,152 569,122 576,152"/>
+    </g>
+
+    <!-- Flying Buttress Struts -->
+    <g stroke="#9B6133" stroke-width="5">
+      <line x1="364" y1="196" x2="346" y2="246"/>
+      <line x1="404" y1="196" x2="386" y2="246"/>
+      <line x1="444" y1="196" x2="426" y2="246"/>
+      <line x1="484" y1="196" x2="466" y2="246"/>
+      <line x1="524" y1="196" x2="506" y2="246"/>
+      <line x1="564" y1="196" x2="546" y2="246"/>
+    </g>
+
+    <!-- Famous Glowing Rose Window -->
+    <circle cx="449" cy="214" r="22" fill="#8E572C"/>
+    <circle cx="449" cy="214" r="18" fill="#FFE4A3"/>
+    <circle cx="449" cy="214" r="10" fill="#C45531" opacity="0.85"/>
+    <circle cx="449" cy="214" r="4" fill="#FFF7DF"/>
+
+    <!-- Gothic Clerestory Windows -->
+    <g fill="#FFE19E" opacity="0.82">
+      <path d="M380,224 L380,200 Q385,190 390,200 L390,224 Z"/>
+      <path d="M420,224 L420,200 Q425,190 430,200 L430,224 Z"/>
+      <path d="M500,224 L500,200 Q505,190 510,200 L510,224 Z"/>
+      <path d="M540,224 L540,200 Q545,190 550,200 L550,224 Z"/>
+    </g>
+  </g>
+
+  <!-- Right Old Town Palma Townhouses -->
+  <g>
+    <rect x="602" y="282" width="66" height="66" fill="#C98D5A"/>
+    <polygon points="602,282 635,260 668,282" fill="#9E4B32"/>
+    <rect x="672" y="294" width="70" height="54" fill="#B57548"/>
+    <rect x="746" y="276" width="76" height="72" fill="#C48654"/>
+    <polygon points="746,276 784,254 822,276" fill="#9E4B32"/>
+    <rect x="826" y="290" width="74" height="58" fill="#8C5438"/>
+    <g fill="#FFE19E" opacity="0.8">
+      <rect x="620" y="304" width="9" height="14" rx="1"/>
+      <rect x="642" y="304" width="9" height="14" rx="1"/>
+      <rect x="764" y="298" width="9" height="14" rx="1"/>
+      <rect x="790" y="298" width="9" height="14" rx="1"/>
+    </g>
+  </g>
+
+  <!-- Fortified Sandstone Sea Wall (Ses Voltes) -->
+  <rect x="0" y="346" width="900" height="46" fill="#8E572C"/>
+  <rect x="0" y="344" width="900" height="6" fill="#B3743F"/>
+
+  <!-- Cathedral & Sun Reflections in Parc de la Mar -->
+  <g fill="#FAD592" opacity="0.42">
+    <rect x="275" y="405" width="78" height="5" rx="2.5"/>
+    <rect x="415" y="418" width="110" height="5" rx="2.5"/>
+    <rect x="398" y="438" width="144" height="6" rx="3"/>
+    <rect x="424" y="462" width="96" height="5" rx="2.5"/>
+    <rect x="442" y="488" width="60" height="4" rx="2"/>
+  </g>
+
+  <!-- Marina Sailboats & Masts -->
+  <g>
+    <g stroke="#F4EFE4" stroke-width="2">
+      <line x1="650" y1="360" x2="650" y2="438"/>
+      <line x1="690" y1="352" x2="690" y2="444"/>
+      <line x1="734" y1="364" x2="734" y2="436"/>
+      <line x1="778" y1="348" x2="778" y2="446"/>
+    </g>
+    <g fill="#F7F4EE">
+      <polygon points="632,438 668,438 662,446 638,446"/>
+      <polygon points="670,444 710,444 704,453 676,453"/>
+      <polygon points="716,436 752,436 746,444 722,444"/>
+      <polygon points="756,446 800,446 792,456 764,456"/>
+    </g>
+    <g fill="#FFE6C0" opacity="0.24">
+      <rect x="636" y="454" width="28" height="3" rx="1.5"/>
+      <rect x="676" y="461" width="30" height="3" rx="1.5"/>
+      <rect x="762" y="464" width="32" height="3" rx="1.5"/>
+    </g>
+  </g>
+
+  <!-- Harbour Promenade Edge & Palm Silhouettes -->
+  <rect y="542" width="900" height="58" fill="#2A2628"/>
+  <g fill="#1B2421">
+    <!-- Left Palm -->
+    <path d="M56,556 Q68,412 88,282 L98,284 Q80,414 72,558 Z"/>
+    <path d="M92,283 Q34,262 6,290 Q48,284 90,290 Z"/>
+    <path d="M92,283 Q58,228 32,232 Q66,256 92,283 Z"/>
+    <path d="M92,283 Q114,224 152,230 Q124,254 96,283 Z"/>
+    <path d="M92,283 Q146,262 178,292 Q136,280 94,289 Z"/>
+
+    <!-- Right Palm -->
+    <path d="M846,558 Q834,426 816,304 L826,302 Q846,426 862,560 Z"/>
+    <path d="M821,303 Q766,282 738,308 Q776,304 820,310 Z"/>
+    <path d="M821,303 Q788,250 764,252 Q794,274 821,303 Z"/>
+    <path d="M821,303 Q844,248 880,256 Q852,276 824,303 Z"/>
+    <path d="M821,303 Q868,286 898,312 Q860,300 822,309 Z"/>
+  </g>
+</svg>

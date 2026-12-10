@@ -1,0 +1,182 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 600" role="img" aria-label="Larnaca Finikoudes palm-lined promenade and Mediterranean sunset bay">
+  <defs>
+    <linearGradient id="lcaSky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#D47849"/>
+      <stop offset="52%" stop-color="#F2BC78"/>
+      <stop offset="100%" stop-color="#FBE7C4"/>
+    </linearGradient>
+    <linearGradient id="lcaSea" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#6D97A1"/>
+      <stop offset="50%" stop-color="#3C6B78"/>
+      <stop offset="100%" stop-color="#22414E"/>
+    </linearGradient>
+    <radialGradient id="lcaSun" cx="64%" cy="46%" r="34%">
+      <stop offset="0%" stop-color="#FFF8DF" stop-opacity="0.96"/>
+      <stop offset="58%" stop-color="#FAD18D" stop-opacity="0.38"/>
+      <stop offset="100%" stop-color="#FAD18D" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="lcaPromenade" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#DFC49B"/>
+      <stop offset="100%" stop-color="#C89F72"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Warm Cypriot Sunset Sky -->
+  <rect width="900" height="600" fill="url(#lcaSky)"/>
+  <circle cx="576" cy="276" r="220" fill="url(#lcaSun)"/>
+  <circle cx="576" cy="276" r="48" fill="#FFF7DF" opacity="0.92"/>
+
+  <!-- Soft Sunset Clouds -->
+  <ellipse cx="215" cy="138" rx="145" ry="18" fill="#FFE6C2" opacity="0.45"/>
+  <ellipse cx="695" cy="116" rx="150" ry="20" fill="#FFE6C2" opacity="0.36"/>
+  <ellipse cx="420" cy="182" rx="110" ry="13" fill="#FFDFB3" opacity="0.32"/>
+
+  <!-- Distant Cape / Salt Lake Horizon Ridge -->
+  <path d="M0,385 L0,358 L140,348 L290,360 L470,355 L640,350 L790,356 L900,348 L900,385 Z" fill="#A9684B" opacity="0.35"/>
+
+  <!-- Calm Mediterranean Bay -->
+  <rect y="385" width="900" height="215" fill="url(#lcaSea)"/>
+
+  <!-- Golden Sun Shimmer Ripples -->
+  <g fill="#FBE0A3" opacity="0.48">
+    <rect x="536" y="400" width="82" height="5" rx="2.5"/>
+    <rect x="518" y="418" width="118" height="5" rx="2.5"/>
+    <rect x="502" y="438" width="148" height="6" rx="3"/>
+    <rect x="524" y="462" width="104" height="5" rx="2.5"/>
+    <rect x="542" y="488" width="68" height="4" rx="2"/>
+    <rect x="554" y="514" width="44" height="4" rx="2"/>
+  </g>
+
+  <!-- Distant Sailboats -->
+  <g fill="#FFF4DE" opacity="0.88">
+    <polygon points="485,376 495,342 503,376"/>
+    <polygon points="498,376 498,350 512,376" opacity="0.72"/>
+    <rect x="480" y="376" width="36" height="4" rx="2" fill="#2A3E4A"/>
+
+    <polygon points="738,378 746,348 753,378"/>
+    <rect x="734" y="378" width="24" height="3.5" rx="1.5" fill="#2A3E4A"/>
+  </g>
+
+  <!-- Waterfront Limestone Townhouses & Larnaca Medieval Fort -->
+  <g>
+    <!-- Left Mediterranean Promenade Facades -->
+    <rect x="24" y="302" width="76" height="86" fill="#B6744C"/>
+    <polygon points="24,302 62,282 100,302" fill="#8E4D36"/>
+    <rect x="104" y="294" width="84" height="94" fill="#C88B5D"/>
+    <rect x="192" y="310" width="72" height="78" fill="#A96945"/>
+    <polygon points="192,310 228,290 264,310" fill="#8E4D36"/>
+
+    <!-- Larnaca Medieval Castle / Fort on the Pier -->
+    <rect x="272" y="314" width="128" height="74" fill="#B88356"/>
+    <rect x="304" y="286" width="54" height="28" fill="#A97449"/>
+    <!-- Crenellations -->
+    <g fill="#C89668">
+      <rect x="272" y="306" width="14" height="8"/>
+      <rect x="292" y="306" width="14" height="8"/>
+      <rect x="358" y="306" width="14" height="8"/>
+      <rect x="378" y="306" width="14" height="8"/>
+      <rect x="304" y="279" width="11" height="7"/>
+      <rect x="321" y="279" width="11" height="7"/>
+      <rect x="338" y="279" width="11" height="7"/>
+    </g>
+    <!-- Arched Castle Gate & Windows -->
+    <path d="M320,388 L320,356 Q331,342 342,356 L342,388 Z" fill="#3D2B24"/>
+    <path d="M286,352 L286,336 Q292,328 298,336 L298,352 Z" fill="#FFE2A3" opacity="0.82"/>
+    <path d="M366,352 L366,336 Q372,328 378,336 L378,352 Z" fill="#FFE2A3" opacity="0.82"/>
+
+    <!-- Right Promenade Buildings -->
+    <rect x="652" y="308" width="78" height="80" fill="#C88B5D"/>
+    <polygon points="652,308 691,286 730,308" fill="#8E4D36"/>
+    <rect x="734" y="294" width="84" height="94" fill="#B6744C"/>
+    <rect x="822" y="304" width="78" height="84" fill="#9E5B3E"/>
+  </g>
+
+  <!-- Warm Arched Promenade Windows -->
+  <g fill="#FFE2A3" opacity="0.85">
+    <path d="M40,342 L40,324 Q47,315 54,324 L54,342 Z"/>
+    <path d="M70,342 L70,324 Q77,315 84,324 L84,342 Z"/>
+    <path d="M122,334 L122,316 Q129,307 136,316 L136,334 Z"/>
+    <path d="M154,334 L154,316 Q161,307 168,316 L168,334 Z"/>
+    <path d="M208,348 L208,330 Q215,321 222,330 L222,348 Z"/>
+    <path d="M236,348 L236,330 Q243,321 250,330 L250,348 Z"/>
+    <path d="M670,344 L670,326 Q677,317 684,326 L684,344 Z"/>
+    <path d="M700,344 L700,326 Q707,317 714,326 L714,344 Z"/>
+    <path d="M754,334 L754,316 Q761,307 768,316 L768,334 Z"/>
+    <path d="M786,334 L786,316 Q793,307 800,316 L800,334 Z"/>
+    <path d="M842,340 L842,322 Q849,313 856,322 L856,340 Z"/>
+  </g>
+
+  <!-- Finikoudes Beachfront Promenade & Stone Sea Wall -->
+  <path d="M0,455 L460,492 L900,520 L900,600 L0,600 Z" fill="url(#lcaPromenade)"/>
+  <path d="M0,450 L460,486 L900,514 L900,526 L460,498 L0,462 Z" fill="#8C6245"/>
+  <!-- Promenade Paving Lines -->
+  <g stroke="#B88E62" stroke-width="2" opacity="0.55">
+    <line x1="0" y1="510" x2="520" y2="554"/>
+    <line x1="0" y1="560" x2="360" y2="594"/>
+  </g>
+
+  <!-- Promenade Lamp Posts & Warm Glows -->
+  <g>
+    <line x1="210" y1="398" x2="210" y2="472" stroke="#2D3136" stroke-width="4"/>
+    <circle cx="210" cy="395" r="7" fill="#FFF3C2"/>
+    <circle cx="210" cy="395" r="18" fill="#FFE08C" opacity="0.38"/>
+
+    <line x1="450" y1="416" x2="450" y2="492" stroke="#2D3136" stroke-width="4"/>
+    <circle cx="450" cy="413" r="7" fill="#FFF3C2"/>
+    <circle cx="450" cy="413" r="18" fill="#FFE08C" opacity="0.38"/>
+
+    <line x1="705" y1="436" x2="705" y2="510" stroke="#2D3136" stroke-width="4"/>
+    <circle cx="705" cy="433" r="7" fill="#FFF3C2"/>
+    <circle cx="705" cy="433" r="18" fill="#FFE08C" opacity="0.38"/>
+  </g>
+
+  <!-- Strolling Silhouetted Visitors on Promenade -->
+  <g fill="#2A2628">
+    <circle cx="332" cy="482" r="6"/>
+    <path d="M325,490 Q332,488 339,490 L341,518 L323,518 Z"/>
+    <circle cx="352" cy="485" r="5.5"/>
+    <path d="M346,492 Q352,490 358,492 L360,519 L344,519 Z"/>
+  </g>
+
+  <!-- Finikoudes Date Palms Framing Left & Right -->
+  <g fill="#1F2D27">
+    <!-- Palm 1 (Left Foreground Tall) -->
+    <path d="M74,475 Q88,335 112,212 L124,214 Q102,336 92,478 Z"/>
+    <path d="M118,214 Q52,188 18,218 Q62,214 116,222 Z"/>
+    <path d="M118,214 Q74,154 44,156 Q86,182 118,214 Z"/>
+    <path d="M118,214 Q138,148 184,154 Q150,180 122,214 Z"/>
+    <path d="M118,214 Q178,186 218,224 Q170,210 120,220 Z"/>
+    <path d="M118,214 Q158,236 186,274 Q146,246 116,220 Z"/>
+    <path d="M118,214 Q64,234 40,276 Q82,244 118,220 Z"/>
+
+    <!-- Palm 2 (Mid-Left) -->
+    <path d="M174,484 Q180,368 196,262 L206,264 Q192,368 188,486 Z"/>
+    <path d="M201,264 Q148,242 122,268 Q156,264 200,270 Z"/>
+    <path d="M201,264 Q174,214 150,218 Q180,236 201,264 Z"/>
+    <path d="M201,264 Q226,214 264,224 Q234,240 204,264 Z"/>
+    <path d="M201,264 Q256,246 286,276 Q244,264 202,270 Z"/>
+    <path d="M201,264 Q162,282 146,314 Q178,288 201,270 Z"/>
+
+    <!-- Palm 3 (Mid-Right Background) -->
+    <path d="M624,388 Q630,320 638,266 L645,267 Q638,320 634,388 Z" opacity="0.88"/>
+    <path d="M641,267 Q598,248 576,270 Q606,266 641,272 Z" opacity="0.88"/>
+    <path d="M641,267 Q622,226 604,230 Q626,244 641,267 Z" opacity="0.88"/>
+    <path d="M641,267 Q664,224 696,232 Q670,246 643,267 Z" opacity="0.88"/>
+    <path d="M641,267 Q684,252 708,278 Q674,266 642,272 Z" opacity="0.88"/>
+
+    <!-- Palm 4 (Right Tall) -->
+    <path d="M788,528 Q776,374 756,226 L768,224 Q790,374 806,530 Z"/>
+    <path d="M762,225 Q698,198 660,230 Q708,224 760,232 Z"/>
+    <path d="M762,225 Q720,164 686,166 Q730,192 762,225 Z"/>
+    <path d="M762,225 Q784,156 832,162 Q796,190 766,225 Z"/>
+    <path d="M762,225 Q824,196 868,236 Q816,220 764,232 Z"/>
+    <path d="M762,225 Q806,252 834,292 Q792,260 762,232 Z"/>
+    <path d="M762,225 Q710,246 686,288 Q728,256 762,232 Z"/>
+
+    <!-- Palm 5 (Far Right Edge) -->
+    <path d="M876,540 Q868,408 854,284 L864,282 Q880,408 892,542 Z"/>
+    <path d="M859,283 Q804,262 778,288 Q816,284 858,290 Z"/>
+    <path d="M859,283 Q830,230 806,232 Q836,254 859,283 Z"/>
+    <path d="M859,283 Q882,232 900,240 L900,282 Q878,274 860,288 Z"/>
+  </g>
+</svg>
