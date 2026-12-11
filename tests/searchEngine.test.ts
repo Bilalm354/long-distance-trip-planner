@@ -59,10 +59,10 @@ describe("TwoWay multi-origin search engine", () => {
     // Verify real active carriers on EMA -> PRG (Jet2, NOT discontinued Ryanair) & EMA -> VIE (Jet2)
     const prague = response.matches.find((m) => m.destination.slug === "prague")!;
     const bilalPrgLeg = prague.bestPairing.legs.find((l) => l.originCode === "EMA")!;
-    const ansouskaPrgLeg = prague.bestPairing.legs.find((l) => l.originCode === "RIX")!;
+    const anoushkaPrgLeg = prague.bestPairing.legs.find((l) => l.originCode === "RIX")!;
     expect(bilalPrgLeg.airline).toBe("Jet2");
     expect(bilalPrgLeg.flightCode).toBe("LS667");
-    expect(ansouskaPrgLeg.airline).toBe("airBaltic");
+    expect(anoushkaPrgLeg.airline).toBe("airBaltic");
 
     const vienna = response.matches.find((m) => m.destination.slug === "vienna")!;
     expect(vienna.bestPairing.legs.find((l) => l.originCode === "EMA")?.airline).toBe("Jet2");
@@ -295,12 +295,12 @@ describe("TwoWay multi-origin search engine", () => {
     const emaHome = bothEnabled.matches.find((m) => m.destination.slug === "east-midlands")!;
     expect(emaHome.defaultHotel.nightlyGbp).toBe(0);
     const bilalEmaLeg = emaHome.bestPairing.legs.find((l) => l.originCode === "EMA");
-    const ansouskaEmaLeg = emaHome.bestPairing.legs.find((l) => l.originCode === "RIX");
+    const anoushkaEmaLeg = emaHome.bestPairing.legs.find((l) => l.originCode === "RIX");
     expect(bilalEmaLeg?.isHomeBaseZeroFlight).toBe(true);
     expect(bilalEmaLeg?.totalFlightGbp).toBe(0);
-    expect(ansouskaEmaLeg?.destAirportCode).toBe("EMA");
-    expect(ansouskaEmaLeg?.airline).toBe("Ryanair");
-    expect(ansouskaEmaLeg?.flightCode).toBe("FR1665");
+    expect(anoushkaEmaLeg?.destAirportCode).toBe("EMA");
+    expect(anoushkaEmaLeg?.airline).toBe("Ryanair");
+    expect(anoushkaEmaLeg?.flightCode).toBe("FR1665");
 
     const rigaHome = bothEnabled.matches.find((m) => m.destination.slug === "riga")!;
     expect(rigaHome.defaultHotel.nightlyGbp).toBe(0);
@@ -316,7 +316,7 @@ describe("TwoWay multi-origin search engine", () => {
     expect(onlySecond.matches.map((m) => m.destination.slug)).not.toContain("east-midlands");
     expect(onlySecond.matches.map((m) => m.destination.slug)).toContain("riga");
 
-    // Disable only Ansouska's home visit (RIX)
+    // Disable only Anoushka's home visit (RIX)
     const onlyFirst = searchMeetupTrips(
       { ...baseQuery, includeVisitFirstHome: true, includeVisitSecondHome: false },
       REF_DATE
@@ -436,7 +436,7 @@ describe("Deep links, split calculator & share URL encoding", () => {
     expect(bkg).toContain("booking.com/searchresults.html");
     expect(bkg).toContain("checkin=2027-02-12");
 
-    const rigaBkg = buildBookingHotelUrl("Riga (Visit Ansouska)", "Latvia", "2027-02-12", "2027-02-15", 2);
+    const rigaBkg = buildBookingHotelUrl("Riga (Visit Anoushka)", "Latvia", "2027-02-12", "2027-02-15", 2);
     expect(rigaBkg).toContain("ss=Riga%2C+Latvia");
     expect(rigaBkg).not.toContain("Visit");
 
@@ -447,19 +447,19 @@ describe("Deep links, split calculator & share URL encoding", () => {
     const gh = buildGoogleHotelsUrl("Prague", "2027-02-12", "2027-02-15", 2);
     expect(gh).toContain("google.com/travel/hotels/Prague");
 
-    const rigaGh = buildGoogleHotelsUrl("Riga (Visit Ansouska)", "2027-02-12", "2027-02-15", 2);
+    const rigaGh = buildGoogleHotelsUrl("Riga (Visit Anoushka)", "2027-02-12", "2027-02-15", 2);
     expect(rigaGh).toContain("google.com/travel/hotels/Riga?");
 
     const tf = buildTheForkUrl("Prague");
     expect(tf).toBe("https://www.thefork.com/search?cityName=Prague");
 
-    const rigaTf = buildTheForkUrl("Riga (Visit Ansouska)");
+    const rigaTf = buildTheForkUrl("Riga (Visit Anoushka)");
     expect(rigaTf).toBe("https://www.thefork.com/search?cityName=Riga");
 
     const gm = buildGoogleMapsFoodUrl("Lokal Dlouha", "Prague");
     expect(gm).toContain("google.com/maps/search");
 
-    const rigaGm = buildGoogleMapsFoodUrl("Riga Central Market", "Riga (Visit Ansouska)");
+    const rigaGm = buildGoogleMapsFoodUrl("Riga Central Market", "Riga (Visit Anoushka)");
     expect(rigaGm).toContain("query=Riga+Central+Market%2C+Riga");
     expect(rigaGm).not.toContain("Visit");
   });
@@ -481,7 +481,7 @@ describe("Deep links, split calculator & share URL encoding", () => {
   it("calculates 50/50 couple settlement accurately across flights and shared hotel", () => {
     const travelers = [
       { id: "t-1", name: "Bilal" },
-      { id: "t-2", name: "Ansouska" },
+      { id: "t-2", name: "Anoushka" },
     ];
 
     const split = calculateCoupleSplit(travelers, {
@@ -493,7 +493,7 @@ describe("Deep links, split calculator & share URL encoding", () => {
     expect(split.totalSpent).toBe(296);
     expect(split.equalShare).toBe(148);
     expect(split.transfers).toEqual([
-      { fromName: "Ansouska", toName: "Bilal", amount: 64 },
+      { fromName: "Anoushka", toName: "Bilal", amount: 64 },
     ]);
 
     const emptySplit = calculateCoupleSplit(travelers, {

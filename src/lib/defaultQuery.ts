@@ -13,7 +13,7 @@ export function buildDefaultSearchQuery(referenceIso: string): SearchQuery {
       },
       {
         id: "t-2",
-        name: "Ansouska",
+        name: "Anoushka",
         airportCode: "RIX",
         baggageTier: "underseat",
       },

@@ -56,7 +56,7 @@ export function SearchBar({ query, referenceIso, onChange }: SearchBarProps) {
 
   const firstName = query.travelers[0]?.name.trim() || "Bilal";
   const firstAirport = query.travelers[0]?.airportCode.toUpperCase() || "EMA";
-  const secondName = query.travelers[1]?.name.trim() || "Ansouska";
+  const secondName = query.travelers[1]?.name.trim() || "Anoushka";
   const secondAirport = query.travelers[1]?.airportCode.toUpperCase() || "RIX";
 
   function updateTraveler(idx: number, patch: Partial<TravelerInput>) {

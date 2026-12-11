@@ -164,7 +164,7 @@ function buildLegsForTraveler(
     dest.homeBaseAirportCodes ??
     (dest.homeVisitAirportCode ? [dest.homeVisitAirportCode] : dest.airportCodes);
 
-  // If this traveler already lives at the destination's local base (e.g. Ansouska in RIX or Bilal in EMA)
+  // If this traveler already lives at the destination's local base (e.g. Anoushka in RIX or Bilal in EMA)
   if (homeCodes.includes(origin)) {
     return [
       {

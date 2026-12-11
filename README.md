@@ -1,6 +1,6 @@
 # TwoWay — Long-Distance Meetup Trip Planner
 
-A zero-signup Next.js trip planner built for long-distance couples and friends departing from different airports — pre-configured for **Bilal (`EMA`, East Midlands UK)** and **Ansouska (`RIX`, Riga Latvia)**.
+A zero-signup Next.js trip planner built for long-distance couples and friends departing from different airports — pre-configured for **Bilal (`EMA`, East Midlands UK)** and **Anoushka (`RIX`, Riga Latvia)**.
 
 Instead of opening separate Skyscanner/Google Flights tabs for every person and manually comparing hotels, **TwoWay** ranks shared destinations by **combined flight + shared hotel cost**, **airport/arrival-time sync**, and **local food deals**.
 
