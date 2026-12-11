@@ -61,6 +61,7 @@ export function DestinationCard({
 }: DestinationCardProps) {
   const { destination, bestPairing, defaultHotel } = match;
   const hotelTotal = defaultHotel.nightlyGbp * match.nights;
+  const isEstimate = match.dataSource === "estimates";
 
   const breakdownParts = bestPairing.legs.map((l) =>
     l.isHomeBaseZeroFlight
@@ -82,8 +83,14 @@ export function DestinationCard({
         <div className={styles.mediaScrim} />
 
         <div className={styles.mediaTopBar}>
-          <span className={styles.vibeTag}>
-            {VIBE_LABELS[destination.vibe] ?? destination.vibe}
+          <span
+            className={`${styles.vibeTag} ${
+              destination.homeVisitAirportCode ? styles.vibeTagHome : ""
+            }`}
+          >
+            {destination.homeVisitAirportCode
+              ? "Stay at Home"
+              : VIBE_LABELS[destination.vibe] ?? destination.vibe}
           </span>
           <span className={styles.tempBadge}>
             <Sun size={13} />
@@ -105,7 +112,9 @@ export function DestinationCard({
               <span className={`${styles.totalPrice} mono`}>
                 {formatMoney(match.combinedTotalGbp, currency)}
               </span>
-              <span className={styles.totalSuffix}>combined est.</span>
+              <span className={styles.totalSuffix}>
+                {isEstimate ? "combined est." : "live combined"}
+              </span>
             </div>
             <p className={styles.perPerson}>
               ~{formatMoney(match.perPersonAvgGbp, currency)} each ·{" "}
@@ -164,7 +173,8 @@ export function DestinationCard({
                   <span className="mono">
                     {leg.originCode} → {leg.destAirportCode}
                   </span>{" "}
-                  · {formatDuration(leg.durationMins)} · lands{" "}
+                  · {isEstimate ? `~${formatDuration(leg.durationMins)}` : formatDuration(leg.durationMins)}{" "}
+                  · {isEstimate ? "est." : "lands"}{" "}
                   <span className="mono">{leg.arriveLocal}</span>
                 </span>
               )}

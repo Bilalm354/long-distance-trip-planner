@@ -60,7 +60,8 @@ export interface SearchQuery {
   maxBudgetGbp: number; // >= 1500 treated as no upper cap
   maxArrivalGapMins: number; // 0 = any
   sameAirportOnly: boolean;
-  includeVisitHome: boolean;
+  includeVisitFirstHome: boolean;
+  includeVisitSecondHome: boolean;
   directOnly: boolean;
   sortBy: SortOption;
   currency: Currency;
@@ -69,6 +70,7 @@ export interface SearchQuery {
 export interface RouteScheduleSlot {
   airline: string;
   flightCodePrefix: string;
+  typicalFlightCode?: string;
   departLocal: string; // HH:MM
   arriveLocal: string; // HH:MM
   durationMins: number;
@@ -88,6 +90,7 @@ export interface RouteTemplate {
     checked: number;
   };
   isDirect: boolean;
+  isEstimatedHubFallback?: boolean;
 }
 
 export interface HotelOption {
@@ -134,6 +137,7 @@ export interface Destination {
   entryNote: string;
   meetingTip?: string;
   homeVisitAirportCode?: string;
+  homeBaseAirportCodes?: string[];
   hotels: HotelOption[];
   foodDeals: FoodDeal[];
 }
@@ -153,6 +157,7 @@ export interface FlightLegOption {
   totalFlightGbp: number;
   isDirect: boolean;
   isHomeBaseZeroFlight?: boolean;
+  isEstimatedHubFallback?: boolean;
 }
 
 export interface FlightPairing {

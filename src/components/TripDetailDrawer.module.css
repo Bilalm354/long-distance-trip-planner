@@ -392,6 +392,26 @@
   color: var(--text-ink);
 }
 
+.estimateBanner {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  background-color: var(--status-amber-tint);
+  color: var(--text-ink);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-sm);
+  padding: 9px 11px;
+  font-size: 0.78rem;
+  line-height: 1.45;
+  margin-bottom: 10px;
+}
+
+.estimateBanner svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+  color: var(--status-amber);
+}
+
 .legCards {
   display: flex;
   flex-direction: column;
@@ -439,6 +459,33 @@
 .legPriceCol {
   text-align: right;
   flex-shrink: 0;
+}
+
+.legPriceRow {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+.estTag,
+.liveTag {
+  font-size: 0.68rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  padding: 2px 6px;
+  border-radius: 5px;
+}
+
+.estTag {
+  background-color: var(--status-amber-tint);
+  color: var(--status-amber);
+}
+
+.liveTag {
+  background-color: var(--status-sage-tint);
+  color: var(--status-sage);
 }
 
 .legPrice {

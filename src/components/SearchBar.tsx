@@ -54,7 +54,10 @@ export function SearchBar({ query, referenceIso, onChange }: SearchBarProps) {
   const monthOptions = getFlexibleMonthOptions(referenceIso);
   const nights = diffNightsIso(query.departDate, query.returnDate);
 
-  const secondAirport = query.travelers[1]?.airportCode ?? "RIX";
+  const firstName = query.travelers[0]?.name.trim() || "Bilal";
+  const firstAirport = query.travelers[0]?.airportCode.toUpperCase() || "EMA";
+  const secondName = query.travelers[1]?.name.trim() || "Ansouska";
+  const secondAirport = query.travelers[1]?.airportCode.toUpperCase() || "RIX";
 
   function updateTraveler(idx: number, patch: Partial<TravelerInput>) {
     const updated = query.travelers.map((t, i) =>
@@ -522,26 +525,30 @@ export function SearchBar({ query, referenceIso, onChange }: SearchBarProps) {
       <div className={styles.togglesBar}>
         <label className={styles.toggleLabel}>
           <input
-            id="same-airport-toggle"
+            id="visit-first-home-toggle"
             type="checkbox"
-            checked={query.sameAirportOnly}
+            checked={query.includeVisitFirstHome}
             onChange={(e) =>
-              onChange({ ...query, sameAirportOnly: e.target.checked })
+              onChange({ ...query, includeVisitFirstHome: e.target.checked })
             }
           />
-          <span>Land at exact same airport only</span>
+          <span>
+            Stay at {firstName}&apos;s ({firstAirport})
+          </span>
         </label>
 
         <label className={styles.toggleLabel}>
           <input
-            id="visit-home-toggle"
+            id="visit-second-home-toggle"
             type="checkbox"
-            checked={query.includeVisitHome}
+            checked={query.includeVisitSecondHome}
             onChange={(e) =>
-              onChange({ ...query, includeVisitHome: e.target.checked })
+              onChange({ ...query, includeVisitSecondHome: e.target.checked })
             }
           />
-          <span>Include visiting {secondAirport} directly</span>
+          <span>
+            Stay at {secondName}&apos;s ({secondAirport})
+          </span>
         </label>
 
         <label className={styles.toggleLabel}>
@@ -554,6 +561,18 @@ export function SearchBar({ query, referenceIso, onChange }: SearchBarProps) {
             }
           />
           <span>Direct flights only</span>
+        </label>
+
+        <label className={styles.toggleLabel}>
+          <input
+            id="same-airport-toggle"
+            type="checkbox"
+            checked={query.sameAirportOnly}
+            onChange={(e) =>
+              onChange({ ...query, sameAirportOnly: e.target.checked })
+            }
+          />
+          <span>Land at exact same airport only</span>
         </label>
       </div>
     </section>

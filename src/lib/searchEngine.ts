@@ -146,21 +146,6 @@ function getNightsMultiplier(nights: number): number {
   return 1.08;
 }
 
-function buildFlightCode(
-  prefix: string,
-  origin: string,
-  dest: string,
-  slotIdx: number
-): string {
-  const seed =
-    origin.charCodeAt(0) * 17 +
-    dest.charCodeAt(0) * 13 +
-    dest.charCodeAt(2) * 7 +
-    slotIdx * 111;
-  const num = 100 + (seed % 899);
-  return `${prefix}${num}`;
-}
-
 function buildLegsForTraveler(
   traveler: TravelerInput,
   dest: Destination,
@@ -172,16 +157,21 @@ function buildLegsForTraveler(
   const departMonth = getMonthNumber(departDate);
   const returnMonth = getMonthNumber(returnDate);
   const departDow = getDayOfWeekUtc(departDate);
+  const returnDow = getDayOfWeekUtc(returnDate);
   const nights = diffNightsIso(departDate, returnDate);
 
-  // If this traveler already lives at the destination airport (e.g. Ansouska in RIX for Riga visit)
-  if (dest.airportCodes.includes(origin)) {
+  const homeCodes =
+    dest.homeBaseAirportCodes ??
+    (dest.homeVisitAirportCode ? [dest.homeVisitAirportCode] : dest.airportCodes);
+
+  // If this traveler already lives at the destination's local base (e.g. Ansouska in RIX or Bilal in EMA)
+  if (homeCodes.includes(origin)) {
     return [
       {
         travelerId: traveler.id,
         travelerName: traveler.name,
         originCode: origin,
-        destAirportCode: origin,
+        destAirportCode: dest.homeVisitAirportCode ?? origin,
         airline: "Local Base",
         flightCode: "HOME",
         departLocal: "—",
@@ -213,12 +203,14 @@ function buildLegsForTraveler(
     const nightsMult = getNightsMultiplier(nights);
     const bagFee = getBaggageFee(route, traveler.baggageTier);
 
-    const matchingSlots = route.slots.filter((slot) =>
-      slot.operatingDays.includes(departDow)
+    const matchingSlots = route.slots.filter(
+      (slot) =>
+        slot.operatingDays.includes(departDow) &&
+        slot.operatingDays.includes(returnDow)
     );
 
     if (matchingSlots.length > 0) {
-      matchingSlots.forEach((slot: RouteScheduleSlot, idx: number) => {
+      matchingSlots.forEach((slot: RouteScheduleSlot) => {
         const slotMult = slot.fareMultiplier ?? 1;
         const baseFare = Math.round(
           route.baseReturnFareGbp * monthMult * dayMult * nightsMult * slotMult
@@ -229,12 +221,7 @@ function buildLegsForTraveler(
           originCode: origin,
           destAirportCode: route.destAirportCode,
           airline: slot.airline,
-          flightCode: buildFlightCode(
-            slot.flightCodePrefix,
-            origin,
-            route.destAirportCode,
-            idx
-          ),
+          flightCode: slot.typicalFlightCode ?? "",
           departLocal: slot.departLocal,
           arriveLocal: slot.arriveLocal,
           durationMins: slot.durationMins,
@@ -242,6 +229,7 @@ function buildLegsForTraveler(
           baggageFeeGbp: bagFee,
           totalFlightGbp: baseFare + bagFee,
           isDirect: route.isDirect,
+          isEstimatedHubFallback: route.isEstimatedHubFallback,
         });
       });
     } else if (!directOnly && route.slots.length > 0) {
@@ -255,20 +243,18 @@ function buildLegsForTraveler(
         travelerName: traveler.name,
         originCode: origin,
         destAirportCode: route.destAirportCode,
-        airline: `${fallbackSlot.airline} (1-stop)`,
-        flightCode: buildFlightCode(
-          fallbackSlot.flightCodePrefix,
-          origin,
-          route.destAirportCode,
-          9
-        ),
+        airline: "1-stop (check live carriers)",
+        flightCode: "",
         departLocal: fallbackSlot.departLocal,
         arriveLocal: fallbackSlot.arriveLocal,
-        durationMins: fallbackSlot.durationMins + 125,
+        durationMins: route.isDirect
+          ? fallbackSlot.durationMins + 125
+          : fallbackSlot.durationMins,
         baseReturnGbp: baseFare,
         baggageFeeGbp: bagFee,
         totalFlightGbp: baseFare + bagFee,
         isDirect: false,
+        isEstimatedHubFallback: true,
       });
     }
   }
@@ -329,7 +315,9 @@ function scorePairing(
   const pairingScore = Math.max(10, Math.min(99, Math.round(rawScore)));
 
   return {
-    id: `pair-${legs.map((l) => `${l.originCode}${l.flightCode}`).join("-")}-${idx}`,
+    id: `pair-${legs
+      .map((l) => `${l.originCode}-${l.destAirportCode}-${l.flightCode || l.departLocal}`)
+      .join("_")}-${idx}`,
     label: "Balanced Option",
     legs,
     arrivalGapMinutes,
@@ -411,17 +399,31 @@ function evaluateDestinationOnDates(
 ): DateWindowCandidate | null {
   const nights = diffNightsIso(departDate, returnDate);
 
-  // Guard home-visit destinations unless explicitly enabled
-  if (dest.homeVisitAirportCode && !query.includeVisitHome) {
-    return null;
-  }
-
-  // Only include home-visit destination if at least one traveler lives at that home airport
+  // Guard home-visit destinations with independent first / second traveler stay-at-home toggles
   if (dest.homeVisitAirportCode) {
-    const anyAtHome = query.travelers.some((t) =>
-      dest.airportCodes.includes(t.airportCode.toUpperCase())
-    );
-    if (!anyAtHome) return null;
+    const homeCodes = dest.homeBaseAirportCodes ?? [dest.homeVisitAirportCode];
+    const firstAtHome = query.travelers[0]
+      ? homeCodes.includes(query.travelers[0].airportCode.toUpperCase())
+      : false;
+    const secondAtHome = query.travelers[1]
+      ? homeCodes.includes(query.travelers[1].airportCode.toUpperCase())
+      : false;
+    const otherAtHome = query.travelers
+      .slice(2)
+      .some((t) => homeCodes.includes(t.airportCode.toUpperCase()));
+
+    if (!firstAtHome && !secondAtHome && !otherAtHome) return null;
+    if (firstAtHome && !query.includeVisitFirstHome) return null;
+    if (secondAtHome && !query.includeVisitSecondHome) return null;
+    if (
+      !firstAtHome &&
+      !secondAtHome &&
+      otherAtHome &&
+      !query.includeVisitFirstHome &&
+      !query.includeVisitSecondHome
+    ) {
+      return null;
+    }
   }
 
   const perTravelerLegs = query.travelers.map((t) =>
@@ -429,6 +431,13 @@ function evaluateDestinationOnDates(
   );
 
   if (perTravelerLegs.some((list) => list.length === 0)) {
+    return null;
+  }
+
+  // Avoid showing a destination if nobody actually needs to fly there
+  if (
+    perTravelerLegs.every((legs) => legs.every((l) => l.isHomeBaseZeroFlight))
+  ) {
     return null;
   }
 

@@ -23,9 +23,7 @@ const JET2_DEST_SLUGS: Record<string, string> = {
   BER: "berlin",
   VIE: "vienna",
   FCO: "rome",
-  CIA: "rome",
   VCE: "venice",
-  TSF: "venice",
   BCN: "barcelona",
   AGP: "malaga",
   ALC: "alicante",
@@ -53,12 +51,19 @@ export function buildGoogleFlightsUrl(
   dest: string,
   departDate: string,
   returnDate: string,
-  currency: Currency = "GBP"
+  currency: Currency = "GBP",
+  directOnly: boolean = false
 ): string {
-  const q = `Flights to ${dest} from ${origin} on ${departDate} through ${returnDate}`;
+  const o = origin.toUpperCase();
+  const d = dest.toUpperCase();
+  const q = `Round trip flights from ${o} to ${d} on ${departDate} returning ${returnDate}${
+    directOnly ? " nonstop" : ""
+  }`;
   const params = new URLSearchParams({
     q,
     curr: currency,
+    hl: "en",
+    gl: currency === "GBP" ? "uk" : "lv",
   });
   return `https://www.google.com/travel/flights?${params.toString()}`;
 }
@@ -68,13 +73,16 @@ export function buildSkyscannerUrl(
   dest: string,
   departDate: string,
   returnDate: string,
-  directOnly: boolean = true
+  directOnly: boolean = true,
+  currency: Currency = "GBP"
 ): string {
   const out = toSkyscannerDate(departDate);
   const back = toSkyscannerDate(returnDate);
   const params = new URLSearchParams({
     adults: "1",
     cabinclass: "economy",
+    currency,
+    market: currency === "GBP" ? "UK" : "LV",
   });
   if (directOnly) {
     params.set("preferdirects", "true");
@@ -82,15 +90,30 @@ export function buildSkyscannerUrl(
   return `https://www.skyscanner.net/transport/flights/${origin.toLowerCase()}/${dest.toLowerCase()}/${out}/${back}/?${params.toString()}`;
 }
 
+export interface AirlineDirectUrlOptions {
+  isDirect?: boolean;
+  isEstimatedHubFallback?: boolean;
+}
+
 export function buildAirlineDirectUrl(
   airline: string,
   origin: string,
   dest: string,
   departDate: string,
-  returnDate: string
+  returnDate: string,
+  options?: AirlineDirectUrlOptions
 ): { label: string; url: string } | null {
   const lower = airline.toLowerCase();
-  if (lower.includes("local base")) return null;
+  if (
+    lower.includes("local base") ||
+    lower.includes("1-stop") ||
+    lower.includes("estimated") ||
+    lower.includes("multiple") ||
+    options?.isDirect === false ||
+    options?.isEstimatedHubFallback
+  ) {
+    return null;
+  }
 
   const o = origin.toUpperCase();
   const d = dest.toUpperCase();
@@ -118,15 +141,19 @@ export function buildAirlineDirectUrl(
 
   if (lower.includes("airbaltic")) {
     const params = new URLSearchParams({
+      opentab: "FLT",
       origin: o,
-      destination: d,
-      departureDate: departDate,
-      returnDate: returnDate,
-      adults: "1",
+      destin: d,
+      tripType: "roundtrip",
+      origin_type: "A",
+      destin_type: "A",
+      numadt: "1",
+      numchd: "0",
+      numinf: "0",
     });
     return {
-      label: "Book on airBaltic",
-      url: `https://www.airbaltic.com/en/flights?${params.toString()}`,
+      label: "Check dates on airBaltic",
+      url: `https://www.airbaltic.com/en/index?${params.toString()}`,
     };
   }
 
@@ -138,7 +165,7 @@ export function buildAirlineDirectUrl(
         ? `https://www.jet2.com/en/cheap-flights/${originSlug}/${destSlug}`
         : "https://www.jet2.com/en/cheap-flights";
     return {
-      label: "Book on Jet2",
+      label: "Check dates on Jet2",
       url,
     };
   }
@@ -164,13 +191,6 @@ export function buildAirlineDirectUrl(
     return {
       label: "Book on Wizz Air",
       url: `https://www.wizzair.com/en-gb/booking/select-flight/${o}/${d}/${departDate}/${returnDate}/1/0/0/null`,
-    };
-  }
-
-  if (lower.includes("aer lingus")) {
-    return {
-      label: "Book on Aer Lingus",
-      url: "https://www.aerlingus.com/html/en-GB/home.html",
     };
   }
 
