@@ -24,6 +24,15 @@ export function RouteArcPreview({ legs, destination }: RouteArcPreviewProps) {
   const destPlaceBelow = destPoint.y < 105;
   const destLabelY = destPlaceBelow ? destPoint.y + 18 : destPoint.y - 12;
 
+  const flyingXs = legs
+    .filter((l) => !l.isHomeBaseZeroFlight)
+    .map((l) => getAirportByCode(l.originCode))
+    .filter((a): a is NonNullable<typeof a> => Boolean(a))
+    .map((a) => project(a.lat, a.lng).x);
+  const avgFlyingX = flyingXs.length
+    ? flyingXs.reduce((sum, x) => sum + x, 0) / flyingXs.length
+    : destPoint.x;
+
   return (
     <svg
       viewBox="0 0 360 156"
@@ -65,19 +74,26 @@ export function RouteArcPreview({ legs, destination }: RouteArcPreviewProps) {
         const isFirst = idx === 0;
         const strokeColor = isFirst ? "var(--arc-a)" : "var(--arc-b)";
 
-        const anchor =
-          orig.x < destPoint.x - 15
+        const anchor = leg.isHomeBaseZeroFlight
+          ? avgFlyingX >= destPoint.x
+            ? "end"
+            : "start"
+          : orig.x < destPoint.x - 15
             ? "end"
             : orig.x > destPoint.x + 15
               ? "start"
               : "middle";
         const labelX =
           anchor === "end"
-            ? Math.max(10, orig.x - 8)
+            ? Math.max(10, orig.x - 10)
             : anchor === "start"
-              ? Math.min(350, orig.x + 8)
+              ? Math.min(350, orig.x + 10)
               : orig.x;
-        const labelY = orig.y < 30 ? orig.y + 13 : orig.y - 7;
+        const labelY = leg.isHomeBaseZeroFlight
+          ? orig.y + 3
+          : orig.y < 30
+            ? orig.y + 13
+            : orig.y - 7;
 
         return (
           <g key={leg.travelerId}>

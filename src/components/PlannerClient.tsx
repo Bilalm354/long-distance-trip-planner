@@ -7,13 +7,27 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
-import { RotateCcw, Sparkles } from "lucide-react";
+import {
+  CalendarRange,
+  Check,
+  Loader2,
+  RotateCcw,
+  Sparkles,
+  Zap,
+} from "lucide-react";
 import { DestinationCard } from "@/components/DestinationCard";
 import { Header } from "@/components/Header";
 import { SearchBar } from "@/components/SearchBar";
 import { ShortlistDrawer } from "@/components/ShortlistDrawer";
 import { TripDetailDrawer } from "@/components/TripDetailDrawer";
+import { WeekendPriceMatrix } from "@/components/WeekendPriceMatrix";
 import { buildDefaultSearchQuery } from "@/lib/defaultQuery";
+import {
+  applyLiveOverridesToMatch,
+  applyLiveOverridesToResponse,
+  makeLiveLegKey,
+} from "@/lib/liveOverlay";
+import type { LiveCalendarTravelerResult } from "@/lib/priceMatrix";
 import { searchMeetupTrips } from "@/lib/searchEngine";
 import {
   decodeSearchQueryFromParams,
@@ -29,12 +43,15 @@ import {
 import type {
   Currency,
   DestinationMatch,
+  FlightLegOption,
   FlightPairing,
   HotelOption,
+  LiveLegOverride,
   SavedChecklistState,
   SavedTripPlan,
   SearchQuery,
   SearchResponse,
+  SerpApiQuotaInfo,
   TravelerInput,
 } from "@/lib/types";
 import styles from "./PlannerClient.module.css";
@@ -45,12 +62,27 @@ interface PlannerClientProps {
   referenceIso: string;
 }
 
+interface LiveProviderStatus {
+  configured: boolean;
+  provider: "serpapi" | "duffel" | "none";
+  quota: SerpApiQuotaInfo | null;
+}
+
 function makeSavedId(
   slug: string,
   departDate: string,
   returnDate: string
 ): string {
   return `${slug}::${departDate}::${returnDate}`;
+}
+
+function makeMatrixCacheKey(
+  slug: string,
+  monthIso: string,
+  nights: number,
+  directOnly: boolean
+): string {
+  return `${slug}::${monthIso}::${nights}::${directOnly ? "1" : "0"}`;
 }
 
 function createEmptyChecklist(travelers: TravelerInput[]): SavedChecklistState {
@@ -106,6 +138,30 @@ export function PlannerClient({
 
   const [userQuery, setUserQuery] = useState<SearchQuery | null>(null);
   const [liveResponse, setLiveResponse] = useState<SearchResponse | null>(null);
+  const [liveProviderInfo, setLiveProviderInfo] =
+    useState<LiveProviderStatus | null>(null);
+  const [liveOverrides, setLiveOverrides] = useState<
+    Record<string, LiveLegOverride>
+  >({});
+  const [checkingSlugs, setCheckingSlugs] = useState<Record<string, boolean>>(
+    {}
+  );
+  const [isBatchChecking, setIsBatchChecking] = useState(false);
+
+  // P2 Monthly Weekend Price Matrix state
+  const [matrixOpen, setMatrixOpen] = useState(false);
+  const [matrixMonthIso, setMatrixMonthIso] = useState<string>(() =>
+    initialQuery.flexibleMonth && initialQuery.flexibleMonth !== "next_3_months"
+      ? initialQuery.flexibleMonth
+      : initialQuery.departDate.slice(0, 7)
+  );
+  const [matrixNights, setMatrixNights] = useState<number>(3);
+  const [liveCalendarsByKey, setLiveCalendarsByKey] = useState<
+    Record<string, Record<string, LiveCalendarTravelerResult>>
+  >({});
+  const [loadingMatrixKeys, setLoadingMatrixKeys] = useState<
+    Record<string, boolean>
+  >({});
 
   // undefined = read from URL ?dest=, null = explicitly closed, string = open slug
   const [drawerSlugOverride, setDrawerSlugOverride] = useState<
@@ -130,7 +186,7 @@ export function PlannerClient({
     return initialQuery;
   }, [userQuery, urlSearch, initialQuery]);
 
-  const response = useMemo(() => {
+  const baseResponse = useMemo(() => {
     if (liveResponse && liveResponse.query === query) {
       return liveResponse;
     }
@@ -138,7 +194,25 @@ export function PlannerClient({
       return initialResponse;
     }
     return searchMeetupTrips(query, referenceIso);
-  }, [liveResponse, query, userQuery, urlSearch, initialResponse, referenceIso]);
+  }, [
+    liveResponse,
+    query,
+    userQuery,
+    urlSearch,
+    initialResponse,
+    referenceIso,
+  ]);
+
+  const response = useMemo(
+    () =>
+      applyLiveOverridesToResponse(
+        baseResponse,
+        liveOverrides,
+        query.sortBy,
+        query.directOnly
+      ),
+    [baseResponse, liveOverrides, query.sortBy, query.directOnly]
+  );
 
   const urlDestSlug = useMemo(
     () => extractDestSlugFromParams(urlSearch),
@@ -154,13 +228,24 @@ export function PlannerClient({
       savedOpenedMatch &&
       savedOpenedMatch.destination.slug === targetDrawerSlug
     ) {
-      return savedOpenedMatch;
+      return applyLiveOverridesToMatch(
+        savedOpenedMatch,
+        liveOverrides,
+        query.directOnly
+      );
     }
     return (
       response.matches.find((m) => m.destination.slug === targetDrawerSlug) ??
       null
     );
-  }, [drawerSlugOverride, targetDrawerSlug, savedOpenedMatch, response.matches]);
+  }, [
+    drawerSlugOverride,
+    targetDrawerSlug,
+    savedOpenedMatch,
+    response.matches,
+    liveOverrides,
+    query.directOnly,
+  ]);
 
   const syncUrl = useCallback(
     (nextQuery: SearchQuery, slug: string | null) => {
@@ -177,13 +262,39 @@ export function PlannerClient({
       setUserQuery(nextQuery);
       setLiveResponse(null);
       setSavedOpenedMatch(null);
+      if (nextQuery.dateMode === "flexible") {
+        if (nextQuery.flexibleMonth !== "next_3_months") {
+          setMatrixMonthIso(nextQuery.flexibleMonth);
+        }
+      } else if (nextQuery.departDate !== query.departDate) {
+        setMatrixMonthIso(nextQuery.departDate.slice(0, 7));
+      }
       syncUrl(nextQuery, targetDrawerSlug);
     },
-    [syncUrl, targetDrawerSlug]
+    [syncUrl, targetDrawerSlug, query.departDate]
   );
 
-  // Optional live Duffel API enrichment when token is configured server-side
+  // Discover configured live provider + 0-credit quota on mount
   useEffect(() => {
+    let cancelled = false;
+    fetch("/api/live-fares")
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: LiveProviderStatus | null) => {
+        if (!cancelled && data) {
+          setLiveProviderInfo(data);
+        }
+      })
+      .catch(() => {
+        // Silent fallback if status route unreachable
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  // Optional legacy Duffel API enrichment ONLY when Duffel is active and SerpApi is not
+  useEffect(() => {
+    if (liveProviderInfo?.provider !== "duffel") return;
     if (query.dateMode !== "exact") return;
     const controller = new AbortController();
 
@@ -204,7 +315,7 @@ export function PlannerClient({
       });
 
     return () => controller.abort();
-  }, [query, referenceIso]);
+  }, [liveProviderInfo?.provider, query, referenceIso]);
 
   const savedById = useMemo(
     () => new Map(savedTrips.map((s) => [s.id, s])),
@@ -215,11 +326,261 @@ export function PlannerClient({
     setToastMessage(msg);
     setTimeout(() => {
       setToastMessage((prev) => (prev === msg ? null : prev));
-    }, 2400);
+    }, 4500);
   }
 
   function handleCurrencyChange(currency: Currency) {
     runSearch({ ...query, currency });
+  }
+
+  const serpApiEnabled = liveProviderInfo?.provider === "serpapi";
+
+  async function requestLiveFares(
+    targets: Array<{
+      slug: string;
+      departDate: string;
+      returnDate: string;
+      directOnly: boolean;
+      legs: FlightLegOption[];
+    }>,
+    batchMode: boolean
+  ) {
+    if (targets.length === 0) return;
+    const slugsToMark = targets.map((t) => t.slug);
+    if (batchMode) setIsBatchChecking(true);
+    setCheckingSlugs((prev) => {
+      const next = { ...prev };
+      for (const s of slugsToMark) next[s] = true;
+      return next;
+    });
+
+    try {
+      const res = await fetch("/api/live-fares", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          targets: targets.map((t) => ({
+            slug: t.slug,
+            departDate: t.departDate,
+            returnDate: t.returnDate,
+            directOnly: t.directOnly,
+            legs: t.legs.map((l) => ({
+              originCode: l.originCode,
+              destAirportCode: l.destAirportCode,
+              isHomeBaseZeroFlight: l.isHomeBaseZeroFlight,
+            })),
+          })),
+        }),
+      });
+
+      const payload = (await res.json().catch(() => null)) as {
+        overrides?: Record<string, LiveLegOverride>;
+        quota?: SerpApiQuotaInfo | null;
+        error?: string;
+      } | null;
+
+      if (payload?.quota) {
+        setLiveProviderInfo((prev) =>
+          prev ? { ...prev, quota: payload.quota ?? null } : prev
+        );
+      }
+
+      if (!res.ok) {
+        showToast(
+          payload?.error ??
+            `Unable to check live Google Flights fares (HTTP ${res.status})`
+        );
+        return;
+      }
+
+      if (payload?.overrides) {
+        setLiveOverrides((prev) => ({ ...prev, ...payload.overrides }));
+        const liveHits = Object.values(payload.overrides).filter(
+          (o) => o.status === "live"
+        ).length;
+        const noDirectHits = Object.values(payload.overrides).filter(
+          (o) => o.status === "no_direct_found"
+        ).length;
+        if (liveHits > 0) {
+          showToast(
+            batchMode
+              ? `Updated ${targets.length} destinations with live Google Flights fares`
+              : `Live Google Flights fares updated`
+          );
+        } else if (noDirectHits > 0) {
+          showToast("No live direct return flights found on Google Flights for those dates");
+        } else {
+          showToast("Live fare check unavailable — keeping verified estimates");
+        }
+      }
+    } catch {
+      showToast("Network error checking live fares — keeping estimates");
+    } finally {
+      if (batchMode) setIsBatchChecking(false);
+      setCheckingSlugs((prev) => {
+        const next = { ...prev };
+        for (const s of slugsToMark) delete next[s];
+        return next;
+      });
+    }
+  }
+
+  async function handleCheckLiveCard(match: DestinationMatch) {
+    await requestLiveFares(
+      [
+        {
+          slug: match.destination.slug,
+          departDate: match.departDate,
+          returnDate: match.returnDate,
+          directOnly: query.directOnly,
+          legs: match.bestPairing.legs,
+        },
+      ],
+      false
+    );
+  }
+
+  async function handleCheckLiveWindowFromDrawer(
+    match: DestinationMatch,
+    departDate: string,
+    returnDate: string,
+    legs: FlightLegOption[]
+  ) {
+    await requestLiveFares(
+      [
+        {
+          slug: match.destination.slug,
+          departDate,
+          returnDate,
+          directOnly: query.directOnly,
+          legs,
+        },
+      ],
+      false
+    );
+  }
+
+  async function handleCheckLiveTop3() {
+    const topMatches = response.matches.slice(0, 3);
+    if (topMatches.length === 0) return;
+    await requestLiveFares(
+      topMatches.map((m) => ({
+        slug: m.destination.slug,
+        departDate: m.departDate,
+        returnDate: m.returnDate,
+        directOnly: query.directOnly,
+        legs: m.bestPairing.legs,
+      })),
+      true
+    );
+  }
+
+  const getLiveMatrixForCity = useCallback(
+    (slug: string, monthIso: string, nights: number) =>
+      liveCalendarsByKey[
+        makeMatrixCacheKey(slug, monthIso, nights, query.directOnly)
+      ],
+    [liveCalendarsByKey, query.directOnly]
+  );
+
+  const isMatrixLoadingForCity = useCallback(
+    (slug: string, monthIso: string, nights: number) =>
+      Boolean(
+        loadingMatrixKeys[
+          makeMatrixCacheKey(slug, monthIso, nights, query.directOnly)
+        ]
+      ),
+    [loadingMatrixKeys, query.directOnly]
+  );
+
+  async function handleLoadLiveCityCalendar(
+    slug: string,
+    monthIso: string,
+    nights: number
+  ) {
+    const key = makeMatrixCacheKey(slug, monthIso, nights, query.directOnly);
+    setLoadingMatrixKeys((prev) => ({ ...prev, [key]: true }));
+
+    try {
+      const res = await fetch("/api/price-matrix", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          slug,
+          monthIso,
+          nights,
+          directOnly: query.directOnly,
+          travelers: query.travelers,
+          referenceIso,
+        }),
+      });
+
+      const payload = (await res.json().catch(() => null)) as {
+        calendarsByTraveler?: Record<string, LiveCalendarTravelerResult>;
+        quota?: SerpApiQuotaInfo | null;
+        error?: string;
+      } | null;
+
+      if (payload?.quota) {
+        setLiveProviderInfo((prev) =>
+          prev ? { ...prev, quota: payload.quota ?? null } : prev
+        );
+      }
+
+      if (!res.ok) {
+        showToast(
+          payload?.error ??
+            `Unable to load live calendar prices (HTTP ${res.status})`
+        );
+        return;
+      }
+
+      if (payload?.calendarsByTraveler) {
+        setLiveCalendarsByKey((prev) => ({
+          ...prev,
+          [key]: payload.calendarsByTraveler!,
+        }));
+        const anyLive = Object.values(payload.calendarsByTraveler).some(
+          (c) => c.status === "live"
+        );
+        showToast(
+          anyLive
+            ? `Loaded live monthly Google Flights calendar`
+            : `No Google Flights calendar feed for this carrier — showing seasonal estimates`
+        );
+      }
+    } catch {
+      showToast("Network error loading live calendar");
+    } finally {
+      setLoadingMatrixKeys((prev) => {
+        const next = { ...prev };
+        delete next[key];
+        return next;
+      });
+    }
+  }
+
+  function handleSelectMatrixWindow(
+    slug: string,
+    departDate: string,
+    returnDate: string
+  ) {
+    const nextQuery: SearchQuery = {
+      ...query,
+      dateMode: "exact",
+      departDate,
+      returnDate,
+      vibe: "all",
+      maxBudgetGbp: 1500,
+    };
+    setUserQuery(nextQuery);
+    setLiveResponse(null);
+    setSavedOpenedMatch(null);
+    setActiveHotelIdOverride(undefined);
+    setActivePairingIdOverride(undefined);
+    setDrawerSlugOverride(slug);
+    syncUrl(nextQuery, slug);
+    showToast(`Switched dates to ${departDate} – ${returnDate}`);
   }
 
   function handleToggleSaveCard(match: DestinationMatch) {
@@ -443,6 +804,48 @@ export function PlannerClient({
       )
     : undefined;
 
+  const top3UniqueUncachedCredits = useMemo(() => {
+    const keys = new Set<string>();
+    for (const m of response.matches.slice(0, 3)) {
+      for (const leg of m.bestPairing.legs) {
+        if (leg.isHomeBaseZeroFlight) continue;
+        const k = makeLiveLegKey(
+          leg.originCode,
+          leg.destAirportCode,
+          m.departDate,
+          m.returnDate,
+          query.directOnly
+        );
+        if (!liveOverrides[k]) keys.add(k);
+      }
+    }
+    return keys.size;
+  }, [response.matches, liveOverrides, query.directOnly]);
+
+  const multiMatrixCalendarsForCurrent = useMemo(() => {
+    const out: Record<string, Record<string, LiveCalendarTravelerResult>> = {};
+    const suffix = `::${matrixMonthIso}::${matrixNights}::${query.directOnly ? "1" : "0"}`;
+    for (const [k, v] of Object.entries(liveCalendarsByKey)) {
+      if (k.endsWith(suffix)) {
+        const slug = k.slice(0, k.length - suffix.length);
+        out[slug] = v;
+      }
+    }
+    return out;
+  }, [liveCalendarsByKey, matrixMonthIso, matrixNights, query.directOnly]);
+
+  const multiMatrixLoadingSlugs = useMemo(() => {
+    const out: Record<string, boolean> = {};
+    const suffix = `::${matrixMonthIso}::${matrixNights}::${query.directOnly ? "1" : "0"}`;
+    for (const [k, v] of Object.entries(loadingMatrixKeys)) {
+      if (v && k.endsWith(suffix)) {
+        const slug = k.slice(0, k.length - suffix.length);
+        out[slug] = true;
+      }
+    }
+    return out;
+  }, [loadingMatrixKeys, matrixMonthIso, matrixNights, query.directOnly]);
+
   return (
     <div className={styles.page}>
       <Header
@@ -474,24 +877,100 @@ export function PlannerClient({
           onChange={runSearch}
         />
 
-        {/* Results Meta Bar */}
+        {/* Results Meta & Live Actions Bar */}
         <div className={styles.resultsBar}>
-          <p className={styles.resultsCount}>
-            <strong className="mono">{response.matches.length}</strong>{" "}
-            {response.matches.length === 1 ? "destination" : "destinations"} for{" "}
-            <span className={styles.originInline}>{originSummary}</span>
-          </p>
-          {query.dateMode === "flexible" ? (
-            <span className={styles.flexHint}>
-              <Sparkles size={14} /> Showing cheapest &amp; best-synced window per
-              city
-            </span>
-          ) : (
-            <span className={styles.seasonHint}>
-              Verified seasonal routes · Try Flexible Dates for more windows
-            </span>
-          )}
+          <div className={styles.resultsMeta}>
+            <p className={styles.resultsCount}>
+              <strong className="mono">{response.matches.length}</strong>{" "}
+              {response.matches.length === 1 ? "destination" : "destinations"}{" "}
+              for <span className={styles.originInline}>{originSummary}</span>
+            </p>
+            {query.dateMode === "flexible" ? (
+              <span className={styles.flexHint}>
+                <Sparkles size={14} /> Best weekend per city
+              </span>
+            ) : (
+              <span className={styles.seasonHint}>
+                Verified seasonal routes
+              </span>
+            )}
+          </div>
+
+          <div className={styles.resultsActions}>
+            <button
+              id="toggle-weekend-matrix-btn"
+              type="button"
+              className={`${styles.matrixToggleBtn} ${
+                matrixOpen ? styles.matrixToggleBtnActive : ""
+              }`}
+              onClick={() => setMatrixOpen((prev) => !prev)}
+              aria-expanded={matrixOpen}
+            >
+              <CalendarRange size={15} />
+              <span>{matrixOpen ? "Hide Matrix" : "Weekend Matrix"}</span>
+            </button>
+
+            {serpApiEnabled && response.matches.length > 0 && (
+              <button
+                id="check-live-top3-btn"
+                type="button"
+                className={styles.liveBatchBtn}
+                disabled={isBatchChecking}
+                onClick={handleCheckLiveTop3}
+                title="Pull live Ryanair, Jet2, easyJet & airBaltic fares from Google Flights for your top 3 ranked destinations (cached 12h)"
+              >
+                {isBatchChecking ? (
+                  <>
+                    <Loader2 size={14} className={styles.spinIcon} />
+                    <span>Checking Top 3...</span>
+                  </>
+                ) : top3UniqueUncachedCredits === 0 ? (
+                  <>
+                    <Check size={14} />
+                    <span>Top 3 Live Loaded</span>
+                  </>
+                ) : (
+                  <>
+                    <Zap size={14} />
+                    <span>
+                      Check Live Top 3 ({top3UniqueUncachedCredits} cr)
+                    </span>
+                  </>
+                )}
+              </button>
+            )}
+
+            {serpApiEnabled && liveProviderInfo?.quota && (
+              <span
+                id="serpapi-quota-badge"
+                className={`${styles.quotaPill} mono`}
+                title={`SerpApi free quota: ${liveProviderInfo.quota.left} searches left out of ${liveProviderInfo.quota.limit}/month (cached queries reuse 0 credits for 12h)`}
+              >
+                {liveProviderInfo.quota.left}/{liveProviderInfo.quota.limit} live
+                left
+              </span>
+            )}
+          </div>
         </div>
+
+        {/* P2 Monthly Weekend Price Matrix Panel */}
+        {matrixOpen && (
+          <WeekendPriceMatrix
+            mode="multi"
+            query={query}
+            referenceIso={referenceIso}
+            monthIso={matrixMonthIso}
+            nights={matrixNights}
+            currency={query.currency}
+            onMonthChange={setMatrixMonthIso}
+            onNightsChange={setMatrixNights}
+            onSelectWindow={handleSelectMatrixWindow}
+            liveProviderConfigured={serpApiEnabled}
+            liveCalendarsByCity={multiMatrixCalendarsForCurrent}
+            loadingCitySlugs={multiMatrixLoadingSlugs}
+            onLoadLiveCityCalendar={handleLoadLiveCityCalendar}
+          />
+        )}
 
         {/* Destination Results Grid */}
         {response.matches.length === 0 ? (
@@ -530,6 +1009,9 @@ export function PlannerClient({
                   currency={query.currency}
                   isSaved={savedById.has(savedId)}
                   isFlexibleMode={query.dateMode === "flexible"}
+                  liveProviderConfigured={serpApiEnabled}
+                  isCheckingLive={Boolean(checkingSlugs[match.destination.slug])}
+                  onCheckLive={handleCheckLiveCard}
                   onOpenDetail={handleOpenDetail}
                   onToggleSave={handleToggleSaveCard}
                 />
@@ -538,22 +1020,24 @@ export function PlannerClient({
           </section>
         )}
 
-        {/* Transparent MVP Disclaimer Footer */}
+        {/* Transparent Pricing Disclaimer Footer */}
         <footer className={styles.footer}>
           <p>
-            <strong>How pricing works:</strong> Cards show verified 2026/27
-            UK/Baltic seasonal direct routes and modeled fare estimates
-            (including baggage selections) so you can compare combined trip costs
-            instantly without logins. Tap{" "}
-            <strong>Plan &amp; Book Trip</strong> on any city to check live seats
-            and fares directly on Ryanair, airBaltic, Jet2, Google Flights,
-            Skyscanner, Booking.com, Google Hotels, and TheFork.
+            <strong>How pricing works:</strong> Cards start with verified
+            2026/27 seasonal estimates so you can filter dates, stay tiers,
+            and baggage without spending API credits. Tap{" "}
+            <strong>Live</strong> on any city (or open the{" "}
+            <strong>Weekend Matrix</strong>) to pull real-time Ryanair, Jet2,
+            easyJet &amp; airBaltic fares from Google Flights (cached for 12
+            hours across GBP &amp; EUR).
           </p>
         </footer>
       </main>
 
       <TripDetailDrawer
         match={activeMatch}
+        query={query}
+        referenceIso={referenceIso}
         currency={query.currency}
         emptyChecklist={createEmptyChecklist(query.travelers)}
         getSavedTrip={(slug, departDate, returnDate) =>
@@ -565,6 +1049,17 @@ export function PlannerClient({
         initialPairingId={
           activePairingIdOverride ?? activeSavedEntry?.selectedPairingId
         }
+        liveProviderConfigured={serpApiEnabled}
+        isCheckingLive={
+          activeMatch
+            ? Boolean(checkingSlugs[activeMatch.destination.slug])
+            : false
+        }
+        onCheckLiveWindow={handleCheckLiveWindowFromDrawer}
+        getLiveMatrixForCity={getLiveMatrixForCity}
+        isMatrixLoadingForCity={isMatrixLoadingForCity}
+        onLoadLiveMatrix={handleLoadLiveCityCalendar}
+        onSelectMatrixWindow={handleSelectMatrixWindow}
         onClose={handleCloseDetail}
         onToggleSave={handleToggleSaveFromDrawer}
         onUpdateChecklist={handleUpdateChecklist}

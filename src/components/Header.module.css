@@ -130,7 +130,8 @@
 }
 
 @media (max-width: 640px) {
-  .brandTag {
+  .brandTag,
+  .liveTag {
     display: none;
   }
 

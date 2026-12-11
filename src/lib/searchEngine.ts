@@ -119,12 +119,12 @@ export function getFlexibleMonthOptions(
   return options;
 }
 
-function hhmmToMins(hhmm: string): number {
+export function hhmmToMins(hhmm: string): number {
   const [h, m] = hhmm.split(":").map(Number);
   return h * 60 + m;
 }
 
-function getBaggageFee(route: RouteTemplate, tier: BaggageTier): number {
+export function getBaggageFee(route: RouteTemplate, tier: BaggageTier): number {
   if (tier === "underseat") return 0;
   if (tier === "cabin") return route.bagFeesGbp.cabin;
   return route.bagFeesGbp.checked;
@@ -367,7 +367,7 @@ function labelPairings(pairings: FlightPairing[]): FlightPairing[] {
   });
 }
 
-function pickHotelForTier(
+export function pickHotelForTier(
   dest: Destination,
   tier: SearchQuery["hotelTier"] = "budget"
 ): HotelOption {
@@ -376,7 +376,7 @@ function pickHotelForTier(
   return dest.hotels[0];
 }
 
-function computeDestinationMatchScore(
+export function computeDestinationMatchScore(
   combinedTotalGbp: number,
   nights: number,
   pairing: FlightPairing
@@ -391,7 +391,7 @@ function computeDestinationMatchScore(
   return Math.max(15, Math.min(99, Math.round(raw)));
 }
 
-function evaluateDestinationOnDates(
+export function evaluateDestinationOnDates(
   dest: Destination,
   query: SearchQuery,
   departDate: string,
@@ -706,8 +706,27 @@ export function searchMeetupTrips(
       : rawMatches;
 
   // Sort results
-  const sorted = [...budgetFiltered].sort((a, b) => {
-    switch (query.sortBy) {
+  const sorted = sortDestinationMatches(budgetFiltered, query.sortBy);
+
+  return {
+    query: {
+      ...query,
+      departDate: safeDepart,
+      returnDate: safeReturn,
+    },
+    matches: sorted,
+    totalAvailableCount,
+    dataSource: "estimates",
+    generatedAtIso: `${referenceIso}T12:00:00.000Z`,
+  };
+}
+
+export function sortDestinationMatches(
+  matches: DestinationMatch[],
+  sortBy: SearchQuery["sortBy"]
+): DestinationMatch[] {
+  return [...matches].sort((a, b) => {
+    switch (sortBy) {
       case "cheapest":
         return a.combinedTotalGbp - b.combinedTotalGbp;
       case "best_sync":
@@ -730,22 +749,14 @@ export function searchMeetupTrips(
         return maxA - maxB || a.combinedTotalGbp - b.combinedTotalGbp;
       }
       case "warmest":
-        return b.monthTempC - a.monthTempC || a.combinedTotalGbp - b.combinedTotalGbp;
+        return (
+          b.monthTempC - a.monthTempC || a.combinedTotalGbp - b.combinedTotalGbp
+        );
       case "best_match":
       default:
-        return b.matchScore - a.matchScore || a.combinedTotalGbp - b.combinedTotalGbp;
+        return (
+          b.matchScore - a.matchScore || a.combinedTotalGbp - b.combinedTotalGbp
+        );
     }
   });
-
-  return {
-    query: {
-      ...query,
-      departDate: safeDepart,
-      returnDate: safeReturn,
-    },
-    matches: sorted,
-    totalAvailableCount,
-    dataSource: "estimates",
-    generatedAtIso: `${referenceIso}T12:00:00.000Z`,
-  };
 }

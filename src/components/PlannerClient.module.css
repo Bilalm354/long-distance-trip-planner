@@ -46,6 +46,13 @@
   flex-wrap: wrap;
 }
 
+.resultsMeta {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
 .resultsCount {
   font-size: 0.9375rem;
   color: var(--text-slate);
@@ -82,6 +89,79 @@
   background-color: var(--bg-sand);
   padding: 5px 12px;
   border-radius: var(--radius-pill);
+}
+
+.resultsActions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.matrixToggleBtn,
+.liveBatchBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-strong);
+  background-color: var(--bg-surface);
+  color: var(--text-ink);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  white-space: nowrap;
+  transition: background-color 130ms ease, border-color 130ms ease;
+}
+
+.matrixToggleBtn:hover,
+.liveBatchBtn:hover:not(:disabled) {
+  background-color: var(--bg-sand);
+}
+
+.matrixToggleBtnActive {
+  background-color: var(--accent-terracotta-tint);
+  border-color: var(--accent-terracotta);
+  color: var(--accent-terracotta);
+}
+
+.liveBatchBtn {
+  border-color: rgba(36, 106, 85, 0.35);
+  background-color: var(--status-sage-tint);
+  color: var(--status-sage);
+}
+
+.liveBatchBtn:hover:not(:disabled) {
+  background-color: #dcece5;
+}
+
+.liveBatchBtn:disabled {
+  opacity: 0.65;
+  cursor: wait;
+}
+
+.quotaPill {
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: var(--text-slate);
+  background-color: var(--bg-sand);
+  border: 1px solid var(--border-hairline);
+  padding: 5px 10px;
+  border-radius: var(--radius-pill);
+  white-space: nowrap;
+}
+
+.spinIcon {
+  animation: pageSpin 900ms linear infinite;
+}
+
+@keyframes pageSpin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 .grid {

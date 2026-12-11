@@ -173,11 +173,13 @@ export function buildWhatsAppSummary(
   const hotelTotal = hotel.nightlyGbp * match.nights;
   const combinedTotal = pairing.combinedFlightCostGbp + hotelTotal;
   const topDeal = match.destination.foodDeals[0];
+  const isLive =
+    match.dataSource === "serpapi_live" || match.dataSource === "duffel_live";
 
   const lines: string[] = [
     `Trip idea: ${match.destination.city}, ${match.destination.country}`,
     `Dates: ${formatDisplayDate(match.departDate)} – ${formatDisplayDate(match.returnDate)} (${match.nights} nights)`,
-    `Estimated combined total: ${formatMoney(combinedTotal, currency)} (${formatMoney(Math.round(combinedTotal / Math.max(1, pairing.legs.length)), currency)} each)`,
+    `${isLive ? "Live combined total" : "Estimated combined total"}: ${formatMoney(combinedTotal, currency)} (${formatMoney(Math.round(combinedTotal / Math.max(1, pairing.legs.length)), currency)} each)`,
     "",
     "Flights:",
   ];
@@ -196,8 +198,11 @@ export function buildWhatsAppSummary(
         leg.isDirect,
         currency
       );
+      const legIsLive =
+        leg.pricingSource === "serpapi_live" ||
+        leg.pricingSource === "duffel_live";
       lines.push(
-        `- ${leg.travelerName}: ${leg.originCode} → ${leg.destAirportCode} (${leg.airline}, est. lands ${leg.arriveLocal}) est. ${formatMoney(leg.totalFlightGbp, currency)} | ${link}`
+        `- ${leg.travelerName}: ${leg.originCode} → ${leg.destAirportCode} (${leg.airline}${leg.flightCode ? ` ${leg.flightCode}` : ""}, ${legIsLive ? "lands" : "est. lands"} ${leg.arriveLocal}) ${legIsLive ? "live" : "est."} ${formatMoney(leg.totalFlightGbp, currency)} | ${link}`
       );
     }
   }
