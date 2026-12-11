@@ -540,14 +540,14 @@ function TripDetailDrawerInner({
                               style={{
                                 width: `${leftPct}%`,
                                 backgroundColor:
-                                  i === 0 ? "#C45531" : "#246A55",
+                                  i === 0 ? "var(--arc-a)" : "var(--arc-b)",
                               }}
                             />
                             <span
                               className={`${styles.timelineDot} mono`}
                               style={{
                                 left: `${leftPct}%`,
-                                borderColor: i === 0 ? "#C45531" : "#246A55",
+                                borderColor: i === 0 ? "var(--arc-a)" : "var(--arc-b)",
                               }}
                             >
                               {leg.arriveLocal}

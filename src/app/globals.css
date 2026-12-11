@@ -30,6 +30,10 @@
   --radius-lg: 16px;
   --radius-pill: 999px;
 
+  --bg-header: rgba(247, 244, 238, 0.92);
+  --arc-a: #c45531;
+  --arc-b: #246a55;
+
   --font-display: var(--font-fraunces), Georgia, serif;
   --font-sans: var(--font-jakarta), -apple-system, BlinkMacSystemFont, "Segoe UI",
     sans-serif;
@@ -184,4 +188,32 @@ a {
 .btn-ghost:hover {
   background-color: var(--bg-sand);
   color: var(--text-ink);
+}
+
+:root[data-theme="rose"] {
+  --bg-canvas: #fdf3f6;
+  --bg-sand: #f8e6ec;
+  --bg-sand-hover: #f1d5df;
+  --accent-terracotta: #b8265f;
+  --accent-terracotta-hover: #98194b;
+  --accent-terracotta-tint: #fbe4ec;
+  --border-hairline: #f0d8e0;
+  --border-strong: #e2bccb;
+  --bg-header: rgba(253, 243, 246, 0.92);
+  --arc-a: #b8265f;
+  --arc-b: #246a55;
+}
+
+:root[data-theme="sky"] {
+  --bg-canvas: #f1f6fb;
+  --bg-sand: #e3edf7;
+  --bg-sand-hover: #d4e3f1;
+  --accent-terracotta: #1f64ad;
+  --accent-terracotta-hover: #164f8c;
+  --accent-terracotta-tint: #e1edf9;
+  --border-hairline: #d9e5f0;
+  --border-strong: #b8cde1;
+  --bg-header: rgba(241, 246, 251, 0.92);
+  --arc-a: #1f64ad;
+  --arc-b: #246a55;
 }

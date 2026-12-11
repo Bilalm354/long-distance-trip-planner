@@ -2,7 +2,7 @@
   position: sticky;
   top: 0;
   z-index: 30;
-  background-color: rgba(247, 244, 238, 0.92);
+  background-color: var(--bg-header);
   backdrop-filter: blur(10px);
   border-bottom: 1px solid var(--border-hairline);
 }
@@ -189,5 +189,42 @@
     padding: 4px 7px;
     font-size: 0.72rem;
     gap: 4px;
+  }
+}
+
+.themeGroup {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.themeDot {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 2px solid var(--bg-surface);
+  box-shadow: 0 0 0 1px var(--border-strong);
+  padding: 0;
+  cursor: pointer;
+  transition: transform 140ms ease, box-shadow 140ms ease;
+}
+
+.themeDot:hover {
+  transform: scale(1.1);
+}
+
+.themeDot:focus-visible {
+  outline: 2px solid var(--text-ink);
+  outline-offset: 2px;
+}
+
+.themeDotActive {
+  box-shadow: 0 0 0 2px var(--text-ink);
+}
+
+@media (max-width: 420px) {
+  .themeDot {
+    width: 18px;
+    height: 18px;
   }
 }
