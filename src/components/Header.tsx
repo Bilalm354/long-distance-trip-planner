@@ -104,8 +104,9 @@ export function Header({
               }`}
               onClick={() => onCurrencyChange("GBP")}
               aria-pressed={currency === "GBP"}
+              aria-label="GBP £"
             >
-              GBP £
+              <span className={styles.currCode}>GBP </span>£
             </button>
             <button
               id="currency-eur-btn"
@@ -115,8 +116,9 @@ export function Header({
               }`}
               onClick={() => onCurrencyChange("EUR")}
               aria-pressed={currency === "EUR"}
+              aria-label="EUR €"
             >
-              EUR €
+              <span className={styles.currCode}>EUR </span>€
             </button>
           </div>
 

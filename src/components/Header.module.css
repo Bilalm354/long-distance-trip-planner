@@ -168,27 +168,36 @@
   }
 }
 
-@media (max-width: 420px) {
+@media (max-width: 480px) {
   .inner {
     gap: 8px;
   }
 
   .brand {
-    gap: 7px;
+    gap: 6px;
+  }
+
+  .logoMark {
+    width: 28px;
+    height: 28px;
   }
 
   .brandName {
     font-size: 1.05rem;
   }
 
+  .currCode {
+    display: none;
+  }
+
   .currencyBtn {
-    padding: 4px 6px;
-    font-size: 0.7rem;
+    padding: 4px 8px;
+    font-size: 0.76rem;
   }
 
   .boardBtn {
-    padding: 4px 7px;
-    font-size: 0.72rem;
+    padding: 4px 8px;
+    font-size: 0.74rem;
     gap: 4px;
   }
 }
@@ -223,9 +232,13 @@
   box-shadow: 0 0 0 2px var(--text-ink);
 }
 
-@media (max-width: 420px) {
+@media (max-width: 480px) {
+  .themeGroup {
+    gap: 4px;
+  }
+
   .themeDot {
-    width: 18px;
-    height: 18px;
+    width: 16px;
+    height: 16px;
   }
 }
