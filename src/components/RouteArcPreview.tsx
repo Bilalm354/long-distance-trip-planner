@@ -32,7 +32,7 @@ export function RouteArcPreview({ legs, destination }: RouteArcPreviewProps) {
       style={{
         width: "100%",
         height: "140px",
-        backgroundColor: "#EFEAE0",
+        backgroundColor: "var(--bg-sand)",
         borderRadius: "10px",
         border: "1px solid #E3DDD1",
         display: "block",
@@ -43,7 +43,7 @@ export function RouteArcPreview({ legs, destination }: RouteArcPreviewProps) {
         y1="52"
         x2="344"
         y2="52"
-        stroke="#E3DDD1"
+        stroke="var(--border-hairline)"
         strokeDasharray="3 4"
       />
       <line
@@ -51,7 +51,7 @@ export function RouteArcPreview({ legs, destination }: RouteArcPreviewProps) {
         y1="104"
         x2="344"
         y2="104"
-        stroke="#E3DDD1"
+        stroke="var(--border-hairline)"
         strokeDasharray="3 4"
       />
 
@@ -63,7 +63,7 @@ export function RouteArcPreview({ legs, destination }: RouteArcPreviewProps) {
         const arcLift = Math.max(18, Math.abs(orig.x - destPoint.x) * 0.22);
         const midY = Math.min(orig.y, destPoint.y) - arcLift;
         const isFirst = idx === 0;
-        const strokeColor = isFirst ? "#C45531" : "#246A55";
+        const strokeColor = isFirst ? "var(--arc-a)" : "var(--arc-b)";
 
         const anchor =
           orig.x < destPoint.x - 15
@@ -106,7 +106,7 @@ export function RouteArcPreview({ legs, destination }: RouteArcPreviewProps) {
               fontWeight="600"
               fontFamily="var(--font-mono)"
               fill="#181A1F"
-              stroke="#EFEAE0"
+              stroke="var(--bg-sand)"
               strokeWidth="3"
               paintOrder="stroke"
             >
@@ -133,7 +133,7 @@ export function RouteArcPreview({ legs, destination }: RouteArcPreviewProps) {
         fontWeight="700"
         fontFamily="var(--font-sans)"
         fill="#181A1F"
-        stroke="#EFEAE0"
+        stroke="var(--bg-sand)"
         strokeWidth="4"
         paintOrder="stroke"
       >

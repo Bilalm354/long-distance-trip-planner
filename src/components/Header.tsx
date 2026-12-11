@@ -1,6 +1,7 @@
 "use client";
 
 import { BookmarkCheck, Compass } from "lucide-react";
+import { useSyncExternalStore } from "react";
 import type { Currency } from "@/lib/types";
 import styles from "./Header.module.css";
 
@@ -12,6 +13,20 @@ interface HeaderProps {
   dataSource: "estimates" | "duffel_live";
 }
 
+const THEMES = [
+  { id: "classic", label: "Terracotta", color: "#c45531" },
+  { id: "rose", label: "Rose", color: "#d6457f" },
+  { id: "sky", label: "Sky", color: "#3a86d1" },
+];
+
+const themeListeners = new Set<() => void>();
+function subscribeTheme(cb: () => void) {
+  themeListeners.add(cb);
+  return () => {
+    themeListeners.delete(cb);
+  };
+}
+
 export function Header({
   currency,
   onCurrencyChange,
@@ -19,6 +34,22 @@ export function Header({
   onOpenTripBoard,
   dataSource,
 }: HeaderProps) {
+  const theme = useSyncExternalStore(
+    subscribeTheme,
+    () => document.documentElement.getAttribute("data-theme") || "classic",
+    () => "classic",
+  );
+
+  function pickTheme(id: string) {
+    const root = document.documentElement;
+    if (id === "classic") root.removeAttribute("data-theme");
+    else root.setAttribute("data-theme", id);
+    try {
+      localStorage.setItem("twoway-theme", id);
+    } catch {}
+    themeListeners.forEach((l) => l());
+  }
+
   return (
     <header className={styles.header}>
       <div className={`container ${styles.inner}`}>
@@ -36,6 +67,23 @@ export function Header({
           {dataSource === "duffel_live" && (
             <span className={styles.liveTag}>Live Duffel Fares</span>
           )}
+
+          <div className={styles.themeGroup} role="group" aria-label="Colour theme">
+            {THEMES.map((t) => (
+              <button
+                key={t.id}
+                type="button"
+                className={`${styles.themeDot} ${
+                  theme === t.id ? styles.themeDotActive : ""
+                }`}
+                style={{ backgroundColor: t.color }}
+                onClick={() => pickTheme(t.id)}
+                aria-pressed={theme === t.id}
+                aria-label={t.label}
+                title={t.label}
+              />
+            ))}
+          </div>
 
           <div
             className={styles.currencyGroup}
