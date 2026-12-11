@@ -8,7 +8,7 @@
 
 ## 1. Product Vision & Non-Negotiable Principles
 
-TwoWay helps long-distance couples and friends flying out of different home airports plan one shared meetup trip in a single interface — starting with **Sam (`EMA`, East Midlands UK)** and **Ansouska (`RIX`, Riga Latvia)**, and supporting 2–4 travelers.
+TwoWay helps long-distance couples and friends flying out of different home airports plan one shared meetup trip in a single interface — starting with **Sam (`EMA`, East Midlands UK)** and **Alex (`RIX`, Riga Latvia)**, and supporting 2–4 travelers.
 
 Instead of opening separate Skyscanner, Google Flights, Booking.com, and Google Maps tabs for each person, TwoWay computes combined totals and travel coordination in one view.
 
@@ -61,7 +61,7 @@ Before pushing any changes:
 
 ### Core Domain Logic (`src/lib/`)
 - `src/lib/types.ts`: Shared TypeScript contracts (`SearchQuery`, `HotelTier`, `ActualTripCosts`, `SavedChecklistState`, search result types).
-- `src/lib/defaultQuery.ts`: Default planner config (`Sam` from `EMA`, `Ansouska` from `RIX`, `hotelTier: "budget"`).
+- `src/lib/defaultQuery.ts`: Default planner config (`Sam` from `EMA`, `Alex` from `RIX`, `hotelTier: "budget"`).
 - `src/lib/searchEngine.ts`: `searchMeetupTrips`, `pickHotelForTier`, exact-date & flexible-window evaluation, arrival-sync scoring, baggage fee calculation, combined cost sorting.
 - `src/lib/deepLinks.ts`: Pre-filled booking URL generators — `buildSkyscannerUrl` (with `preferdirects=true` support), `buildAirlineDirectUrl` (Ryanair, airBaltic, Jet2 slug routes, easyJet deeplink, Wizz Air, Aer Lingus), Google Flights, Booking.com, Google Hotels, TheFork, Google Maps (with city-label sanitization).
 - `src/lib/shareState.ts`: Search state + `?dest=<slug>` & `tier` query parameter serialization and `extractDestSlugFromParams`.
@@ -117,14 +117,14 @@ Before pushing any changes:
 1. ✅ **Verify Vercel Deployment via Vercel MCP:** Inspected deployment status, production URL (`https://long-distance-trip-planner.vercel.app`), build logs, zero runtime errors, and `lhr1` region execution.
 2. ✅ **Full Live Production Browser Audit & Mobile Drawer Polish:** Audited desktop (`1440×900`) and mobile (`390×844`); fixed mobile `TripDetailDrawer` tab bar overflow/scrollbar, compact action strip, single-line `"Saved in Board"` CTA, and PNR placeholder fit.
 3. ✅ **Replace the 4 Reused Destination Images & Clean Starter Boilerplate:** Added dedicated photography (`tenerife.jpg`, `paphos.jpg`) and bespoke SVGs (`larnaca.svg`, `palma.svg`), and removed unused Create Next App files in `public/` plus redundant `src/app/favicon.ico`.
-4. ✅ **Audit & Harden External Deep Links (`src/lib/deepLinks.ts`):** Fixed Jet2 city/airport slug URLs, upgraded easyJet to prefilled `/deeplink`, added Wizz Air route links, and sanitized `(Visit Ansouska)` from `Riga` hotel/food searches.
+4. ✅ **Audit & Harden External Deep Links (`src/lib/deepLinks.ts`):** Fixed Jet2 city/airport slug URLs, upgraded easyJet to prefilled `/deeplink`, added Wizz Air route links, and sanitized `(Visit Alex)` from `Riga` hotel/food searches.
 
 ### P1 — Live Budget-Airline Pricing (No Travel-Agency KYC)
 - Add a new `LiveFlightProvider` implementation alongside `src/lib/providers/duffelAdapter.ts` (e.g., Google Flights via SerpApi or Amadeus/Kiwi) capable of fetching real-time Ryanair, Jet2, easyJet, and airBaltic prices with response caching and clear per-leg `Live` vs `Est.` badges.
 
 ### P2 — Flexible Weekend Price Matrix & Reverse Visit-Home
 - Add an interactive month/weekend heatmap comparing combined `EMA` + `RIX` trip prices across every `Fri–Mon` / `Thu–Sun` window in a chosen month.
-- Support reverse Visit Home mode (**Ansouska visiting Sam in the UK**, e.g., `RIX → EMA / BHX / STN`) in addition to visiting `RIX`.
+- Support reverse Visit Home mode (**Alex visiting Sam in the UK**, e.g., `RIX → EMA / BHX / STN`) in addition to visiting `RIX`.
 
 ### P3 — Zero-Login Shareable Trip Rooms & Fare-Drop Alerts
 - Optional lightweight database (e.g., Vercel Postgres / Neon / Supabase) enabling shareable `/trip/<roomId>` collaborative checklists, quick voting/notes, and scheduled fare-drop email/Telegram notifications for shortlisted routes.

@@ -555,7 +555,7 @@ export const DESTINATIONS: Destination[] = [
     monthlyTempC: [12, 13, 16, 19, 24, 28, 31, 31, 27, 22, 17, 13],
     schengen: true,
     entryNote: "Schengen Zone. Note: EMA lands at Ciampino (CIA) while RIX lands at Fiumicino (FCO).",
-    meetingTip: "Split-airport alert: Sam takes Terravision/SIT bus from CIA (~40m) and Ansouska takes Leonardo Express from FCO (~32m) — both meet straight at Roma Termini!",
+    meetingTip: "Split-airport alert: Sam takes Terravision/SIT bus from CIA (~40m) and Alex takes Leonardo Express from FCO (~32m) — both meet straight at Roma Termini!",
     hotels: [
       {
         id: "rom-budget",
@@ -1625,17 +1625,17 @@ export const DESTINATIONS: Destination[] = [
   },
   {
     slug: "riga",
-    city: "Riga (Visit Ansouska)",
+    city: "Riga (Visit Alex)",
     country: "Latvia",
     primaryAirportCode: "RIX",
     airportCodes: ["RIX"],
     vibe: "budget_gem",
-    tagline: "Fly direct EMA → RIX in 2h 40m on Ryanair — Ansouska is already there (£0 flight).",
+    tagline: "Fly direct EMA → RIX in 2h 40m on Ryanair — Alex is already there (£0 flight).",
     image: "/images/destinations/riga.svg",
     coords: { lat: 56.9496, lng: 24.1052 },
     monthlyTempC: [-2, -2, 3, 10, 16, 20, 22, 21, 16, 10, 4, 0],
     schengen: true,
-    entryNote: "Direct EMA → RIX (Ryanair FR1664). Only Sam needs a flight; Ansouska flies £0 and you can optionally stay together for £0 hotel cost.",
+    entryNote: "Direct EMA → RIX (Ryanair FR1664). Only Sam needs a flight; Alex flies £0 and you can optionally stay together for £0 hotel cost.",
     homeVisitAirportCode: "RIX",
     homeBaseAirportCodes: ["RIX"],
     hotels: [
@@ -1643,7 +1643,7 @@ export const DESTINATIONS: Destination[] = [
         id: "rix-budget",
         tier: "budget",
         tierLabel: "Stay Together (Home Base)",
-        name: "Stay at Ansouska's Place",
+        name: "Stay at Alex's Place",
         neighborhood: "Riga",
         nightlyGbp: 0,
         rating: 10.0,
