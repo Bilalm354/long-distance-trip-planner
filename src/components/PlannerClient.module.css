@@ -72,6 +72,18 @@
   border-radius: var(--radius-pill);
 }
 
+.seasonHint {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--text-slate);
+  background-color: var(--bg-sand);
+  padding: 5px 12px;
+  border-radius: var(--radius-pill);
+}
+
 .grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));

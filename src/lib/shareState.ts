@@ -44,7 +44,8 @@ export function encodeSearchQueryToParams(
   params.set("cap", String(query.maxBudgetGbp));
   params.set("gap", String(query.maxArrivalGapMins));
   if (query.sameAirportOnly) params.set("same", "1");
-  if (query.includeVisitHome) params.set("home", "1");
+  if (!query.includeVisitFirstHome) params.set("h1", "0");
+  if (!query.includeVisitSecondHome) params.set("h2", "0");
   if (!query.directOnly) params.set("conn", "1");
   params.set("sort", query.sortBy);
   params.set("curr", query.currency);
@@ -145,7 +146,14 @@ export function decodeSearchQueryFromParams(
       maxBudgetGbp: Number.isFinite(cap) ? cap : fallback.maxBudgetGbp,
       maxArrivalGapMins: Number.isFinite(gap) ? gap : fallback.maxArrivalGapMins,
       sameAirportOnly: params.get("same") === "1",
-      includeVisitHome: params.get("home") === "1",
+      includeVisitFirstHome: params.has("h1")
+        ? params.get("h1") === "1"
+        : fallback.includeVisitFirstHome,
+      includeVisitSecondHome: params.has("h2")
+        ? params.get("h2") === "1"
+        : params.has("home")
+          ? params.get("home") === "1"
+          : fallback.includeVisitSecondHome,
       directOnly: params.get("conn") !== "1",
       sortBy,
       currency: currency === "EUR" ? "EUR" : "GBP",
@@ -185,10 +193,11 @@ export function buildWhatsAppSummary(
         leg.destAirportCode,
         match.departDate,
         match.returnDate,
-        leg.isDirect
+        leg.isDirect,
+        currency
       );
       lines.push(
-        `- ${leg.travelerName}: ${leg.originCode} → ${leg.destAirportCode} (${leg.airline}, lands ${leg.arriveLocal}) ~${formatMoney(leg.totalFlightGbp, currency)} | ${link}`
+        `- ${leg.travelerName}: ${leg.originCode} → ${leg.destAirportCode} (${leg.airline}, est. lands ${leg.arriveLocal}) est. ${formatMoney(leg.totalFlightGbp, currency)} | ${link}`
       );
     }
   }

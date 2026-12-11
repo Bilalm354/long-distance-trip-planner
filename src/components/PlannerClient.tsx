@@ -390,7 +390,8 @@ export function PlannerClient({
         maxBudgetGbp: 1500,
         maxArrivalGapMins: 0,
         sameAirportOnly: false,
-        includeVisitHome: true,
+        includeVisitFirstHome: true,
+        includeVisitSecondHome: true,
         directOnly: false,
       },
       referenceIso
@@ -480,10 +481,14 @@ export function PlannerClient({
             {response.matches.length === 1 ? "destination" : "destinations"} for{" "}
             <span className={styles.originInline}>{originSummary}</span>
           </p>
-          {query.dateMode === "flexible" && (
+          {query.dateMode === "flexible" ? (
             <span className={styles.flexHint}>
               <Sparkles size={14} /> Showing cheapest &amp; best-synced window per
               city
+            </span>
+          ) : (
+            <span className={styles.seasonHint}>
+              Verified seasonal routes · Try Flexible Dates for more windows
             </span>
           )}
         </div>
@@ -536,11 +541,12 @@ export function PlannerClient({
         {/* Transparent MVP Disclaimer Footer */}
         <footer className={styles.footer}>
           <p>
-            <strong>How pricing works:</strong> Flight and hotel totals show
-            2026 seasonal UK/Baltic route estimates (including baggage selections)
-            so you can compare combined trip costs instantly without logins. Tap{" "}
-            <strong>Plan &amp; Book Trip</strong> on any city to verify and book
-            live fares directly on Ryanair, airBaltic, Jet2, Google Flights,
+            <strong>How pricing works:</strong> Cards show verified 2026/27
+            UK/Baltic seasonal direct routes and modeled fare estimates
+            (including baggage selections) so you can compare combined trip costs
+            instantly without logins. Tap{" "}
+            <strong>Plan &amp; Book Trip</strong> on any city to check live seats
+            and fares directly on Ryanair, airBaltic, Jet2, Google Flights,
             Skyscanner, Booking.com, Google Hotels, and TheFork.
           </p>
         </footer>
