@@ -124,8 +124,9 @@
 
 .totalRow {
   display: flex;
-  align-items: baseline;
-  gap: 7px;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
 }
 
 .totalPrice {
@@ -136,9 +137,38 @@
 }
 
 .totalSuffix {
-  font-size: 0.8rem;
+  font-size: 0.78rem;
   color: var(--text-slate);
   font-weight: 500;
+}
+
+.livePill,
+.mixedPill,
+.dealPill {
+  font-size: 0.68rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  padding: 2px 7px;
+  border-radius: 5px;
+  white-space: nowrap;
+}
+
+.livePill {
+  background-color: var(--status-sage-tint);
+  color: var(--status-sage);
+}
+
+.mixedPill {
+  background-color: var(--status-amber-tint);
+  color: var(--status-amber);
+}
+
+.dealPill {
+  background-color: var(--status-sage-tint);
+  color: var(--status-sage);
+  text-transform: none;
+  letter-spacing: 0;
 }
 
 .perPerson {
@@ -216,12 +246,39 @@
   color: var(--accent-terracotta);
 }
 
+.legRight {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+}
+
 .legRoute {
   color: var(--text-slate);
   text-align: right;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+.legMiniLive,
+.legMiniEst {
+  font-size: 0.64rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  padding: 1px 5px;
+  border-radius: 4px;
+  flex-shrink: 0;
+}
+
+.legMiniLive {
+  background-color: var(--status-sage-tint);
+  color: var(--status-sage);
+}
+
+.legMiniEst {
+  background-color: var(--status-amber-tint);
+  color: var(--status-amber);
 }
 
 .statusRow {
@@ -261,8 +318,43 @@
 .footer {
   margin-top: auto;
   padding-top: 4px;
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+}
+
+.checkLiveBtn {
+  padding: 9px 11px;
+  font-size: 0.8125rem;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.checkLiveBtnDone {
+  background-color: var(--status-sage-tint);
+  border-color: rgba(36, 106, 85, 0.35);
+  color: var(--status-sage);
+}
+
+.checkLiveBtn:disabled {
+  opacity: 0.65;
+  cursor: wait;
 }
 
 .planBtn {
-  width: 100%;
+  flex: 1;
+  min-width: 0;
+}
+
+.spinIcon {
+  animation: cardSpin 900ms linear infinite;
+}
+
+@keyframes cardSpin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
 }

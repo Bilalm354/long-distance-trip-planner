@@ -142,6 +142,22 @@ export interface Destination {
   foodDeals: FoodDeal[];
 }
 
+export type DataSource =
+  | "estimates"
+  | "duffel_live"
+  | "serpapi_live"
+  | "mixed_live";
+
+export type LegPricingSource = "estimates" | "duffel_live" | "serpapi_live";
+
+export type LiveLegStatus = "live" | "no_direct_found" | "unavailable";
+
+export type PriceLevel = "low" | "typical" | "high";
+
+export type WeekendPattern = "fri_mon" | "thu_sun";
+
+export type HeatTier = "low" | "mid" | "high";
+
 export interface FlightLegOption {
   travelerId: string;
   travelerName: string;
@@ -158,6 +174,11 @@ export interface FlightLegOption {
   isDirect: boolean;
   isHomeBaseZeroFlight?: boolean;
   isEstimatedHubFallback?: boolean;
+  pricingSource?: LegPricingSource;
+  liveStatus?: LiveLegStatus;
+  priceLevel?: PriceLevel;
+  typicalPriceRangeGbp?: [number, number];
+  liveCheckedAtIso?: string;
 }
 
 export interface FlightPairing {
@@ -196,15 +217,86 @@ export interface DestinationMatch {
   perPersonAvgGbp: number;
   matchScore: number;
   monthTempC: number;
-  dataSource: "estimates" | "duffel_live";
+  dataSource: DataSource;
 }
 
 export interface SearchResponse {
   query: SearchQuery;
   matches: DestinationMatch[];
   totalAvailableCount: number;
-  dataSource: "estimates" | "duffel_live";
+  dataSource: DataSource;
   generatedAtIso: string;
+}
+
+export interface SerpApiQuotaInfo {
+  left: number;
+  limit: number;
+  used: number;
+  planName?: string;
+}
+
+export interface LiveLegOverride {
+  status: LiveLegStatus;
+  airline?: string;
+  flightCode?: string;
+  departLocal?: string;
+  arriveLocal?: string;
+  durationMins?: number;
+  stops?: number;
+  baseReturnGbp?: number;
+  priceLevel?: PriceLevel;
+  typicalPriceRangeGbp?: [number, number];
+  checkedAtIso: string;
+  reason?: string;
+}
+
+export interface LiveCalendarEntry {
+  outboundDate: string;
+  returnDate: string;
+  priceGbp: number;
+  lowPrice?: boolean;
+}
+
+export interface WeekendMatrixTravelerFare {
+  travelerId: string;
+  travelerName: string;
+  originCode: string;
+  destAirportCode: string;
+  priceGbp: number;
+  baggageFeeGbp: number;
+  source: "estimates" | "serpapi_live";
+  isHomeBaseZeroFlight?: boolean;
+}
+
+export interface WeekendMatrixCell {
+  departDate: string;
+  returnDate: string;
+  nights: number;
+  pattern: WeekendPattern;
+  available: boolean;
+  combinedTotalGbp: number | null;
+  flightTotalGbp: number | null;
+  hotelTotalGbp: number;
+  perPersonAvgGbp: number | null;
+  perTravelerFares: WeekendMatrixTravelerFare[];
+  dataSource: "estimates" | "serpapi_live" | "mixed_live";
+  heatTier: HeatTier | null;
+  isCheapest?: boolean;
+  noLiveDirect?: boolean;
+}
+
+export interface CityWeekendMatrix {
+  slug: string;
+  city: string;
+  country: string;
+  isHomeVisit: boolean;
+  monthIso: string;
+  nights: number;
+  cells: WeekendMatrixCell[];
+  cheapestTotalGbp: number | null;
+  dataSource: "estimates" | "serpapi_live" | "mixed_live";
+  liveCreditCost: number;
+  liveNote?: string;
 }
 
 export interface ActualTripCosts {

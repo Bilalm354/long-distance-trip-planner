@@ -2,7 +2,7 @@
 
 **Repository:** [`Bilalm354/long-distance-trip-planner`](https://github.com/Bilalm354/long-distance-trip-planner)  
 **Product Name:** TwoWay — Long-Distance Meetup Trip Planner  
-**Current Baseline:** V1.2 (`main`, P0 live QA & asset polish)
+**Current Baseline:** V1.3 (`main`, P1 live Google Flights via SerpApi + P2 Monthly Weekend Price Matrix & Reverse Visit Home)
 
 ---
 
@@ -16,7 +16,7 @@ Instead of opening separate Skyscanner, Google Flights, Booking.com, and Google 
 1. **Single-planner, zero-auth workflow:** One person plans for everyone with zero logins or onboarding gates. Keep the barrier to entry near zero.
 2. **True combined trip cost ranking:** Rank destinations by `Flight A + Flight B (+ optional extra travelers) + bag fees + shared hotel` rather than misleading solo headline fares.
 3. **Arrival-time sync & split-airport trap detection:** Show visual arrival timelines and explicitly warn when travelers land at different airports in the same metro area (e.g., Rome `CIA` vs `FCO`).
-4. **Exact & Flexible date modes + Visit Home:** Support pinned trip dates as well as scanning across flexible weekend/midweek windows, plus an optional toggle to compare flying directly to `RIX` alongside neutral third-city meetups.
+4. **Exact & Flexible date modes + Bidirectional Visit Home:** Support pinned trip dates, scanning across flexible weekend/midweek windows, full-month Fri–Mon / Thu–Sun price heatmaps, and independent stay-at-home toggles for both travelers (`EMA` and `RIX`).
 5. **Actionable booking deep links & local food deals:** Every card and detail drawer must connect directly to live airline, flight aggregator, hotel, and dining/map URLs.
 
 ---
@@ -24,7 +24,7 @@ Instead of opening separate Skyscanner, Google Flights, Booking.com, and Google 
 ## 2. Tech Stack, Design System & Engineering Guardrails
 
 ### Stack (`package.json`)
-- **Framework:** Next.js `16.5.1` (App Router, Turbopack, Cache Components)
+- **Framework:** Next.js `16.5.1` (App Router, Turbopack, Cache Components + `'use cache: remote'`)
 - **UI Runtime:** React `19.3.1`, TypeScript `5`, `lucide-react` (`^1.89.0`)
 - **Testing & Linting:** Vitest `5.1.2`, ESLint `10` (`eslint-config-next` `16.5.1`)
 
@@ -41,7 +41,7 @@ Instead of opening separate Skyscanner, Google Flights, Booking.com, and Google 
 
 ### React 19 & Next.js 16 Guardrails
 - Follow ESLint React 19 rules strictly: **never call synchronous `setState` inside `useEffect`**. Client persistence uses `useSyncExternalStore` in `src/lib/tripBoardStore.ts` and keyed drawer remounting in `src/components/PlannerClient.tsx`.
-- Keep `vercel.json` (`framework: "nextjs"`, `regions: ["lhr1"]`) and `next.config.ts` (`images: { dangerouslyAllowSVG: true }`) intact so custom destination `.svg` artwork renders through Next.js `<Image>`.
+- Keep `vercel.json` (`framework: "nextjs"`, `regions: ["lhr1"]`) and `next.config.ts` (`cacheComponents: true`, `partialPrefetching: true`, `images: { dangerouslyAllowSVG: true }`) intact so custom destination `.svg` artwork and `'use cache: remote'` work on Vercel Runtime Cache.
 
 ### Required Verification Gates
 Before pushing any changes:
@@ -56,58 +56,61 @@ Before pushing any changes:
 
 ### Data Layer (`src/data/`)
 - `src/data/airports.ts`: `37` curated UK, Baltic, and European departure/destination airports.
-- `src/data/destinations.ts`: `19` curated destinations (`prague`, `krakow`, `budapest`, `berlin`, `vienna`, `milan`, `rome`, `venice`, `barcelona`, `malaga`, `alicante`, `malta`, `dublin`, `tenerife`, `larnaca`, `paphos`, `palma`, `dubrovnik`, `riga`) with stay tiers (`budget`, `boutique`, `splurge`), arrival tips, and curated food deals.
-- `src/data/routes.ts`: `39` core route templates (`EMA` / `RIX` direct schedules, seasonal months, bag fees, base return fares) with algorithmic fallback routing for expanded nearby/European hubs.
+- `src/data/destinations.ts`: `20` curated destinations (`east-midlands`, `prague`, `krakow`, `budapest`, `berlin`, `vienna`, `milan`, `rome`, `venice`, `barcelona`, `malaga`, `alicante`, `malta`, `dublin`, `tenerife`, `larnaca`, `paphos`, `palma`, `dubrovnik`, `riga`) with stay tiers (`budget`, `boutique`, `splurge`), arrival tips, and curated food deals.
+- `src/data/routes.ts`: Core verified UK/Baltic route templates (`EMA` / `RIX` direct schedules, seasonal months, bag fees, base return fares) with honest estimated fallback routing when checking non-core hubs.
 
 ### Core Domain Logic (`src/lib/`)
-- `src/lib/types.ts`: Shared TypeScript contracts (`SearchQuery`, `HotelTier`, `ActualTripCosts`, `SavedChecklistState`, search result types).
-- `src/lib/defaultQuery.ts`: Default planner config (`Sam` from `EMA`, `Alex` from `RIX`, `hotelTier: "budget"`).
+- `src/lib/types.ts`: Shared TypeScript contracts (`SearchQuery`, `HotelTier`, `LiveLegOverride`, `CityWeekendMatrix`, `SerpApiQuotaInfo`, `ActualTripCosts`, `SavedChecklistState`, search result types).
+- `src/lib/defaultQuery.ts`: Default planner config (`Sam` from `EMA`, `Alex` from `RIX`, both Stay-at-Home flags `true`, `hotelTier: "budget"`).
 - `src/lib/searchEngine.ts`: `searchMeetupTrips`, `pickHotelForTier`, exact-date & flexible-window evaluation, arrival-sync scoring, baggage fee calculation, combined cost sorting.
-- `src/lib/deepLinks.ts`: Pre-filled booking URL generators — `buildSkyscannerUrl` (with `preferdirects=true` support), `buildAirlineDirectUrl` (Ryanair, airBaltic, Jet2 slug routes, easyJet deeplink, Wizz Air, Aer Lingus), Google Flights, Booking.com, Google Hotels, TheFork, Google Maps (with city-label sanitization).
-- `src/lib/shareState.ts`: Search state + `?dest=<slug>` & `tier` query parameter serialization and `extractDestSlugFromParams`.
+- `src/lib/liveOverlay.ts`: Pure per-leg live fare overlay (`makeLiveLegKey`, `applyLiveOverridesToMatch`, `applyLiveOverridesToResponse`) preserving baggage fees and re-ranking totals.
+- `src/lib/priceMatrix.ts`: P2 monthly weekend price matrix builder (`buildCityWeekendMatrix`, `buildMultiCityWeekendMatrix`, `getMonthWeekendWindows`) combining seasonal baseline routes with live Google Flights calendar feeds.
+- `src/lib/deepLinks.ts`: Pre-filled booking URL generators — `buildSkyscannerUrl`, `buildAirlineDirectUrl` (Ryanair, airBaltic, Jet2 slug routes, easyJet deeplink, Wizz Air, Aer Lingus), Google Flights, Booking.com, Google Hotels, TheFork, Google Maps.
+- `src/lib/shareState.ts`: Search state + `?dest=<slug>` & `tier` query parameter serialization, `extractDestSlugFromParams`, and WhatsApp export summary.
 - `src/lib/splitCalculator.ts`: `calculateCoupleSplit` 50/50 settlement calculation from actual paid flight/hotel expenses.
 - `src/lib/tripBoardStore.ts`: `localStorage`-backed Trip Board shortlist and Checklist/Actual-Cost persistence (`useSyncExternalStore` compatible).
 - `src/lib/currency.ts`: `GBP £` / `EUR €` conversion and formatting.
 
-### API & Optional Live Fare Provider Hook
-- `src/app/api/search/route.ts`: `POST /api/search` executes `searchMeetupTrips` and optionally enriches the top `3` exact-date matches via `duffelProvider` when `DUFFEL_ACCESS_TOKEN` is configured.
-- `src/lib/providers/types.ts` & `src/lib/providers/duffelAdapter.ts`: `DuffelFlightProvider` (`DUFFEL_ACCESS_TOKEN` is **strictly optional**; the app runs cleanly and deploys with zero environment variables configured).
+### API & Live Fare Providers
+- `src/app/api/live-fares/route.ts`: `GET` 0-credit status + SerpApi quota check (`connection()`) and `POST` on-demand per-leg Google Flights refresh (max 3 destinations, quota guardrails, `'use cache: remote'` 12h TTL).
+- `src/app/api/price-matrix/route.ts`: `POST` on-demand monthly `google_flights_calendar` fetcher per flying traveler (1 credit for Visit Home, 2 credits for third-city meetup, 12h shared remote cache).
+- `src/app/api/search/route.ts`: Legacy `POST /api/search` optional Duffel fallback when `DUFFEL_ACCESS_TOKEN` is used without SerpApi.
+- `src/lib/providers/serpApiAdapter.ts` & `src/lib/providers/cachedSerpApi.ts`: Pure SerpApi Google Flights & Calendar provider (parses `best_flights` + `other_flights` for Ryanair/ULCCs, `price_insights`, and `account.json` quota) plus Vercel Runtime Cache `'use cache: remote'` wrapper.
+- `src/lib/providers/duffelAdapter.ts`: Optional Duffel adapter preserved alongside SerpApi.
 
 ### UI Components (`src/components/` + `src/app/`)
 - `src/app/layout.tsx`, `src/app/page.tsx`, `src/app/globals.css`, `src/app/icon.svg`
 - `src/components/PlannerClient.tsx` / `PlannerClient.module.css`
 - `src/components/Header.tsx` / `Header.module.css` (single-line mobile polish under `420px`)
-- `src/components/SearchBar.tsx` / `SearchBar.module.css` (traveler controls, `NEARBY_HUBS` chips, exact/flexible dates, global `Budget`/`Boutique`/`Splurge` stay tier switch, vibe & Visit Home filters)
+- `src/components/SearchBar.tsx` / `SearchBar.module.css`
+- `src/components/WeekendPriceMatrix.tsx` / `WeekendPriceMatrix.module.css` (expandable multi-city heatmap & embedded single-city drawer calendar)
 - `src/components/AirportSelect.tsx` / `AirportSelect.module.css`
-- `src/components/DestinationCard.tsx` / `DestinationCard.module.css`
+- `src/components/DestinationCard.tsx` / `DestinationCard.module.css` (per-leg `Live` / `Est.` / `No direct` pills + on-demand `Live` button)
 - `src/components/RouteArcPreview.tsx`
-- `src/components/TripDetailDrawer.tsx` / `TripDetailDrawer.module.css` (`Flights & Sync`, `Hotel`, `Food Deals`, `Checklist` tabs; direct airline buttons; `?dest=` copy-link + WhatsApp summary export; 50/50 split calculator)
-- `src/components/ShortlistDrawer.tsx` / `ShortlistDrawer.module.css` (Trip Board + side-by-side **Quick Comparison** banner when 2+ trips are saved)
+- `src/components/TripDetailDrawer.tsx` / `TripDetailDrawer.module.css` (per-leg live refresh, `price_insights` deal tags, embedded Weekend Price Matrix, hotel/food/checklist tabs)
+- `src/components/ShortlistDrawer.tsx` / `ShortlistDrawer.module.css`
 
 ### Tests
-- `tests/searchEngine.test.ts`: `10` Vitest unit tests covering meetup search ranking, Visit Home mode, baggage & tier repricing, flexible windows, direct carrier & clean city links, unique destination image asset integrity, share state params, and 50/50 split math.
+- `tests/searchEngine.test.ts`: Core routing, Visit Home symmetry, seasonality, deep links, asset integrity, share URLs, and 50/50 split tests.
+- `tests/serpApiAndMatrix.test.ts`: Mocked SerpApi `other_flights` / `best_flights` / `no_direct_found` / calendar parsing, live fare overlay math, and monthly weekend price matrix calculations.
 
 ---
 
-## 4. Currently Shipped Scope (V1.0 + V1.1)
+## 4. Currently Shipped Scope (V1.0 – V1.3)
 
 - Multi-origin setup (`EMA` + `RIX` defaults, 2–4 travelers, editable names, baggage tiers, nearby airport quick-swap chips: `BHX`/`MAN`/`STN` and `VNO`/`TLL`).
-- Exact-date search + quick weekend presets, and Flexible-date scanning (`2`/`3`/`4`/`7` nights; `Fri–Mon`, `Thu–Sun`, `Midweek`, `Any`; single month or next 3 months).
-- Global Stay Tier selector (`Budget` / `Boutique` / `Splurge`) dynamically repricing destination rankings and trip totals.
-- Visit Home toggle (`Include visiting RIX directly`).
-- Destination cards with combined total, per-person average, arrival-sync visual timelines, split-airport warnings, and vibe filters.
-- 4-tab `TripDetailDrawer` (`Flights & Sync`, `Hotel`, `Food Deals`, `Checklist`) with direct airline links, hotel/food links, `?dest=<slug>` deep-link sharing, formatted WhatsApp summary export, and Actual Prices & 50/50 Couple Split Calculator.
-- `ShortlistDrawer` (Trip Board) with side-by-side Quick Comparison when 2+ destinations are saved.
-- Custom compass favicon (`src/app/icon.svg`), OpenGraph/Twitter social metadata (`src/app/layout.tsx`), bespoke SVGs for `riga` (`public/images/destinations/riga.svg`) and `dublin` (`public/images/destinations/dublin.svg`), and `< 420px` single-line header responsive rules.
+- Bidirectional Stay-at-Home toggles (`Include Sam's home EMA` & `Include Alex's home RIX`, both enabled by default).
+- Exact-date search + quick weekend presets, Flexible-date scanning, and **Monthly Weekend Price Matrix** comparing every Thu & Fri departure window across cities (`0`-credit seasonal estimates + 1–2 credit live Google Flights calendar overlays).
+- On-demand **Live Google Flights pricing via SerpApi** (`Ryanair`, `Jet2`, `easyJet`, `airBaltic`, etc.) with 12h shared Vercel Runtime Cache, currency-normalized keys, quota badge & guardrails, `price_insights` deal pills, and per-leg `Live` / `No live direct` / `Est.` badges.
+- Global Stay Tier selector (`Budget` / `Boutique` / `Splurge`), Visit Home filtering, arrival-sync visual timelines, split-airport warnings, 4-tab `TripDetailDrawer`, `ShortlistDrawer`, WhatsApp export, and 50/50 couple split calculator.
 
 ---
 
 ## 5. Known Limitations & Technical Debt
 
-1. **Estimated baseline fares by default:** Card flight totals come from seasonal heuristics unless `DUFFEL_ACCESS_TOKEN` is enabled, and Duffel requires business/KYC approval for live mode while generally omitting Ryanair and Jet2.
+1. **Free SerpApi monthly allowance (250 searches/mo):** Live lookups are intentionally on-demand with 12h remote caching and batch guardrails so normal planning stays well within quota; airline-direct calendar feeds like Jet2 occasionally return no calendar prices on Google Flights and cleanly fall back to seasonal estimates.
 2. **Client-only persistence:** Saved Trip Board trips and Checklist split entries live in `localStorage` (+ URL query state), not synced across separate devices in real time.
-3. **Single-direction Visit Home:** Currently supports visiting `RIX` directly (`EMA → RIX`), not the reverse (`RIX → UK/EMA` to visit Sam).
-4. **Limited automated UI/link test coverage:** `tests/searchEngine.test.ts` covers domain logic, deep links, and destination asset integrity (`10` tests), with no automated React component or Playwright E2E regression tests yet.
+3. **Limited browser E2E automation in CI:** Unit tests (`tests/*.test.ts`) cover domain logic, SerpApi parsing, live overlay math, and the weekend matrix, while UI E2E checks run manually via browser verification.
 
 ---
 
@@ -119,12 +122,18 @@ Before pushing any changes:
 3. ✅ **Replace the 4 Reused Destination Images & Clean Starter Boilerplate:** Added dedicated photography (`tenerife.jpg`, `paphos.jpg`) and bespoke SVGs (`larnaca.svg`, `palma.svg`), and removed unused Create Next App files in `public/` plus redundant `src/app/favicon.ico`.
 4. ✅ **Audit & Harden External Deep Links (`src/lib/deepLinks.ts`):** Fixed Jet2 city/airport slug URLs, upgraded easyJet to prefilled `/deeplink`, added Wizz Air route links, and sanitized `(Visit Alex)` from `Riga` hotel/food searches.
 
-### P1 — Live Budget-Airline Pricing (No Travel-Agency KYC)
-- Add a new `LiveFlightProvider` implementation alongside `src/lib/providers/duffelAdapter.ts` (e.g., Google Flights via SerpApi or Amadeus/Kiwi) capable of fetching real-time Ryanair, Jet2, easyJet, and airBaltic prices with response caching and clear per-leg `Live` vs `Est.` badges.
+### P1 — Live Budget-Airline Pricing Without Travel-Agency KYC (✅ Completed in V1.3)
+- ✅ Implemented `SerpApiFlightProvider` alongside `duffelAdapter.ts` using Google Flights (`best_flights` + `other_flights` for Ryanair/ULCC coverage), `'use cache: remote'` 12h shared caching, 0-credit quota badge/guardrails, `price_insights` deal badges, and per-leg `Live` / `Est.` / `No live direct` badges.
 
+<<<<<<< HEAD
 ### P2 — Flexible Weekend Price Matrix & Reverse Visit-Home
 - Add an interactive month/weekend heatmap comparing combined `EMA` + `RIX` trip prices across every `Fri–Mon` / `Thu–Sun` window in a chosen month.
 - Support reverse Visit Home mode (**Alex visiting Sam in the UK**, e.g., `RIX → EMA / BHX / STN`) in addition to visiting `RIX`.
+=======
+### P2 — Flexible Weekend Price Matrix & Reverse Visit-Home (✅ Completed in V1.3)
+- ✅ Added `east-midlands` reverse Visit-Home destination (`RIX → EMA` direct) with both Stay-at-Home toggles enabled by default.
+- ✅ Built `WeekendPriceMatrix` multi-city and single-city monthly heatmaps (`Fri–Mon` & `Thu–Sun`, `2n`/`3n`/`4n`), powered by instant verified seasonal estimates (`0` credits) plus on-demand SerpApi `google_flights_calendar` live overlays (`1–2` credits/month/city).
+>>>>>>> 2b23096 (feat(p1+p2): add on-demand SerpApi live flight pricing and monthly weekend price matrix)
 
 ### P3 — Zero-Login Shareable Trip Rooms & Fare-Drop Alerts
 - Optional lightweight database (e.g., Vercel Postgres / Neon / Supabase) enabling shareable `/trip/<roomId>` collaborative checklists, quick voting/notes, and scheduled fare-drop email/Telegram notifications for shortlisted routes.

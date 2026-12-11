@@ -392,6 +392,50 @@
   color: var(--text-ink);
 }
 
+.legBlockHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+
+.legBlockHeader .blockTitle {
+  margin-bottom: 0;
+}
+
+.drawerLiveBtn {
+  padding: 6px 11px;
+  font-size: 0.78rem;
+  white-space: nowrap;
+}
+
+.drawerLiveBtn:disabled {
+  opacity: 0.65;
+  cursor: wait;
+}
+
+.liveBanner {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  background-color: var(--status-sage-tint);
+  color: var(--text-ink);
+  border: 1px solid rgba(36, 106, 85, 0.25);
+  border-radius: var(--radius-sm);
+  padding: 9px 11px;
+  font-size: 0.78rem;
+  line-height: 1.45;
+  margin-bottom: 10px;
+}
+
+.liveBanner svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+  color: var(--status-sage);
+}
+
 .estimateBanner {
   display: flex;
   align-items: flex-start;
@@ -456,6 +500,45 @@
   color: var(--text-ink);
 }
 
+.dealInsightRow {
+  margin-top: 5px;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.dealInsightLow,
+.dealInsightTypical,
+.dealInsightHigh {
+  font-size: 0.72rem;
+  font-weight: 600;
+  padding: 2px 7px;
+  border-radius: 5px;
+}
+
+.dealInsightLow {
+  background-color: var(--status-sage-tint);
+  color: var(--status-sage);
+}
+
+.dealInsightTypical {
+  background-color: var(--bg-canvas);
+  color: var(--text-slate);
+}
+
+.dealInsightHigh {
+  background-color: var(--accent-terracotta-tint);
+  color: var(--accent-terracotta);
+}
+
+.noDirectHint {
+  margin-top: 5px;
+  font-size: 0.74rem;
+  color: var(--status-amber);
+  line-height: 1.4;
+}
+
 .legPriceCol {
   text-align: right;
   flex-shrink: 0;
@@ -504,6 +587,19 @@
   display: flex;
   gap: 8px;
   flex-wrap: wrap;
+}
+
+.spinIcon {
+  animation: drawerSpin 900ms linear infinite;
+}
+
+@keyframes drawerSpin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 .hotelList {

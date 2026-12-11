@@ -12,6 +12,7 @@ import {
   ClipboardCheck,
   ExternalLink,
   Link2,
+  Loader2,
   MapPin,
   MessageSquare,
   Plane,
@@ -19,8 +20,10 @@ import {
   Star,
   Utensils,
   X,
+  Zap,
 } from "lucide-react";
 import { RouteArcPreview } from "@/components/RouteArcPreview";
+import { WeekendPriceMatrix } from "@/components/WeekendPriceMatrix";
 import { formatMoney, getCurrencySymbol } from "@/lib/currency";
 import {
   buildAirlineDirectUrl,
@@ -31,6 +34,7 @@ import {
   buildSkyscannerUrl,
   buildTheForkUrl,
 } from "@/lib/deepLinks";
+import type { LiveCalendarTravelerResult } from "@/lib/priceMatrix";
 import { formatDisplayDate } from "@/lib/searchEngine";
 import { buildWhatsAppSummary } from "@/lib/shareState";
 import { calculateCoupleSplit } from "@/lib/splitCalculator";
@@ -43,11 +47,14 @@ import type {
   HotelOption,
   SavedChecklistState,
   SavedTripPlan,
+  SearchQuery,
 } from "@/lib/types";
 import styles from "./TripDetailDrawer.module.css";
 
 interface TripDetailDrawerProps {
   match: DestinationMatch | null;
+  query: SearchQuery;
+  referenceIso: string;
   currency: Currency;
   emptyChecklist: SavedChecklistState;
   getSavedTrip: (
@@ -57,6 +64,34 @@ interface TripDetailDrawerProps {
   ) => SavedTripPlan | undefined;
   initialHotelId?: string;
   initialPairingId?: string;
+  liveProviderConfigured: boolean;
+  isCheckingLive: boolean;
+  onCheckLiveWindow: (
+    match: DestinationMatch,
+    departDate: string,
+    returnDate: string,
+    legs: FlightLegOption[]
+  ) => Promise<void>;
+  getLiveMatrixForCity: (
+    slug: string,
+    monthIso: string,
+    nights: number
+  ) => Record<string, LiveCalendarTravelerResult> | undefined;
+  isMatrixLoadingForCity: (
+    slug: string,
+    monthIso: string,
+    nights: number
+  ) => boolean;
+  onLoadLiveMatrix: (
+    slug: string,
+    monthIso: string,
+    nights: number
+  ) => Promise<void>;
+  onSelectMatrixWindow: (
+    slug: string,
+    departDate: string,
+    returnDate: string
+  ) => void;
   onClose: () => void;
   onToggleSave: (
     match: DestinationMatch,
@@ -101,11 +136,20 @@ export function TripDetailDrawer(props: TripDetailDrawerProps) {
 
 function TripDetailDrawerInner({
   match,
+  query,
+  referenceIso,
   currency,
   emptyChecklist,
   getSavedTrip,
   initialHotelId,
   initialPairingId,
+  liveProviderConfigured,
+  isCheckingLive,
+  onCheckLiveWindow,
+  getLiveMatrixForCity,
+  isMatrixLoadingForCity,
+  onLoadLiveMatrix,
+  onSelectMatrixWindow,
   onClose,
   onToggleSave,
   onUpdateChecklist,
@@ -118,6 +162,12 @@ function TripDetailDrawerInner({
   );
   const [selectedHotelId, setSelectedHotelId] = useState<string>(
     () => initialHotelId || match.defaultHotel.id
+  );
+  const [drawerMatrixMonth, setDrawerMatrixMonth] = useState<string>(() =>
+    match.departDate.slice(0, 7)
+  );
+  const [drawerMatrixNights, setDrawerMatrixNights] = useState<number>(() =>
+    match.nights >= 2 && match.nights <= 4 ? match.nights : 3
   );
   const [draftChecklists, setDraftChecklists] = useState<
     Record<string, SavedChecklistState>
@@ -561,165 +611,344 @@ function TripDetailDrawerInner({
               </div>
 
               {/* Per-Traveler Booking Cards */}
-              <div className={styles.block}>
-                <h3 className={styles.blockTitle}>
-                  Verify Live Fares &amp; Book Each Leg
-                </h3>
-                {match.dataSource === "estimates" && (
-                  <div className={styles.estimateBanner}>
-                    <AlertTriangle size={15} />
-                    <span>
-                      <strong>Seasonal estimate:</strong> Fares and typical times
-                      are modeled from verified 2026/27 route schedules and vary
-                      daily. Tap a booking link below to check live seats and
-                      prices.
-                    </span>
-                  </div>
-                )}
-                <div className={styles.legCards}>
-                  {activePairing.legs.map((leg: FlightLegOption) => {
-                    const isEst = match.dataSource === "estimates";
-                    return (
-                      <div key={leg.travelerId} className={styles.legDetailCard}>
-                        <div className={styles.legDetailTop}>
-                          <div>
-                            <div className={styles.legWho}>
-                              <strong>{leg.travelerName}</strong>
-                              <span className={styles.airlineBadge}>
-                                {leg.airline}
-                                {leg.flightCode ? (
-                                  <>
-                                    {" "}
-                                    · <span className="mono">{leg.flightCode}</span>
-                                  </>
-                                ) : !leg.isHomeBaseZeroFlight ? (
-                                  " · Est. schedule"
-                                ) : null}
-                              </span>
-                            </div>
-                            <div className={styles.legSchedule}>
-                              {leg.isHomeBaseZeroFlight ? (
-                                <span>
-                                  Already based in{" "}
-                                  <strong className="mono">
-                                    {leg.originCode}
-                                  </strong>{" "}
-                                  — no flight needed
-                                </span>
-                              ) : (
-                                <span>
-                                  <strong className="mono">
-                                    {leg.originCode}
-                                  </strong>{" "}
-                                  {isEst ? `~${leg.departLocal}` : leg.departLocal}{" "}
-                                  →{" "}
-                                  <strong className="mono">
-                                    {leg.destAirportCode}
-                                  </strong>{" "}
-                                  {isEst ? `~${leg.arriveLocal}` : leg.arriveLocal}{" "}
-                                  (
-                                  {isEst
-                                    ? `~${formatDuration(leg.durationMins)}`
-                                    : formatDuration(leg.durationMins)}
-                                  )
-                                </span>
-                              )}
-                            </div>
-                          </div>
+              {(() => {
+                const liveFlyingCount = flyingLegs.filter(
+                  (l) =>
+                    l.pricingSource === "serpapi_live" ||
+                    l.pricingSource === "duffel_live"
+                ).length;
+                const noDirectCount = flyingLegs.filter(
+                  (l) => l.liveStatus === "no_direct_found"
+                ).length;
+                const allFlyingLive =
+                  flyingLegs.length > 0 && liveFlyingCount === flyingLegs.length;
+                const drawerCal = getLiveMatrixForCity(
+                  destination.slug,
+                  drawerMatrixMonth,
+                  drawerMatrixNights
+                );
+                const drawerCalLoading = isMatrixLoadingForCity(
+                  destination.slug,
+                  drawerMatrixMonth,
+                  drawerMatrixNights
+                );
+                const liveMatrixProp: Record<
+                  string,
+                  Record<string, LiveCalendarTravelerResult>
+                > = drawerCal ? { [destination.slug]: drawerCal } : {};
 
-                          <div className={styles.legPriceCol}>
-                            <div className={styles.legPriceRow}>
-                              {!leg.isHomeBaseZeroFlight && (
-                                <span
-                                  className={
-                                    isEst ? styles.estTag : styles.liveTag
-                                  }
-                                >
-                                  {isEst ? "Est." : "Live"}
+                return (
+                  <>
+                    <div className={styles.block}>
+                      <div className={styles.legBlockHeader}>
+                        <h3 className={styles.blockTitle}>
+                          Verify Live Fares &amp; Book Each Leg
+                        </h3>
+                        {liveProviderConfigured && flyingLegs.length > 0 && (
+                          <button
+                            id="drawer-check-live-btn"
+                            type="button"
+                            className={`btn-secondary ${styles.drawerLiveBtn}`}
+                            disabled={isCheckingLive}
+                            onClick={() =>
+                              onCheckLiveWindow(
+                                match,
+                                activeDepartDate,
+                                activeReturnDate,
+                                activePairing.legs
+                              )
+                            }
+                          >
+                            {isCheckingLive ? (
+                              <>
+                                <Loader2 size={13} className={styles.spinIcon} />
+                                <span>Checking Google Flights...</span>
+                              </>
+                            ) : allFlyingLive ? (
+                              <>
+                                <Check size={13} />
+                                <span>Live Fares Loaded</span>
+                              </>
+                            ) : (
+                              <>
+                                <Zap size={13} />
+                                <span>
+                                  Check Live Fares ({flyingLegs.length}{" "}
+                                  {flyingLegs.length === 1 ? "credit" : "credits"})
                                 </span>
-                              )}
-                              <span className={`${styles.legPrice} mono`}>
-                                {formatMoney(leg.totalFlightGbp, currency)}
-                              </span>
-                            </div>
-                            {leg.baggageFeeGbp > 0 && (
-                              <span className={styles.bagNote}>
-                                incl.{" "}
-                                {formatMoney(leg.baggageFeeGbp, currency)} bag
-                              </span>
+                              </>
                             )}
-                          </div>
-                        </div>
-
-                        {!leg.isHomeBaseZeroFlight &&
-                          (() => {
-                            const directLink = buildAirlineDirectUrl(
-                              leg.airline,
-                              leg.originCode,
-                              leg.destAirportCode,
-                              activeDepartDate,
-                              activeReturnDate,
-                              {
-                                isDirect: leg.isDirect,
-                                isEstimatedHubFallback:
-                                  leg.isEstimatedHubFallback,
-                              }
-                            );
-                            return (
-                              <div className={styles.legLinksRow}>
-                                {directLink && (
-                                  <a
-                                    href={directLink.url}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    className="btn-primary"
-                                  >
-                                    <span>{directLink.label}</span>
-                                    <ExternalLink size={13} />
-                                  </a>
-                                )}
-                                <a
-                                  href={buildGoogleFlightsUrl(
-                                    leg.originCode,
-                                    leg.destAirportCode,
-                                    activeDepartDate,
-                                    activeReturnDate,
-                                    currency,
-                                    leg.isDirect
-                                  )}
-                                  target="_blank"
-                                  rel="noopener noreferrer"
-                                  className={
-                                    directLink ? "btn-secondary" : "btn-primary"
-                                  }
-                                >
-                                  <span>Google Flights</span>
-                                  <ExternalLink size={13} />
-                                </a>
-                                <a
-                                  href={buildSkyscannerUrl(
-                                    leg.originCode,
-                                    leg.destAirportCode,
-                                    activeDepartDate,
-                                    activeReturnDate,
-                                    leg.isDirect,
-                                    currency
-                                  )}
-                                  target="_blank"
-                                  rel="noopener noreferrer"
-                                  className="btn-secondary"
-                                >
-                                  <span>Skyscanner</span>
-                                  <ExternalLink size={13} />
-                                </a>
-                              </div>
-                            );
-                          })()}
+                          </button>
+                        )}
                       </div>
-                    );
-                  })}
-                </div>
-              </div>
+
+                      {allFlyingLive ? (
+                        <div className={styles.liveBanner}>
+                          <CheckCircle2 size={15} />
+                          <span>
+                            <strong>Live Google Flights fares:</strong> Prices
+                            and flight times reflect cached real-time Google
+                            Flights data (incl. any baggage selected). Airline
+                            extras like seat selection or card fees apply at
+                            checkout.
+                          </span>
+                        </div>
+                      ) : liveFlyingCount > 0 || noDirectCount > 0 ? (
+                        <div className={styles.estimateBanner}>
+                          <AlertTriangle size={15} />
+                          <span>
+                            <strong>Mixed live &amp; estimated fares:</strong>{" "}
+                            One leg returned a live fare or had no live direct
+                            result on Google Flights — check the per-leg badges
+                            below before booking.
+                          </span>
+                        </div>
+                      ) : (
+                        <div className={styles.estimateBanner}>
+                          <AlertTriangle size={15} />
+                          <span>
+                            <strong>Seasonal estimate:</strong> Fares and
+                            typical times are modeled from verified 2026/27
+                            route schedules and vary daily. Tap{" "}
+                            {liveProviderConfigured
+                              ? "Check Live Fares above or a"
+                              : "a"}{" "}
+                            booking link below to verify live seats.
+                          </span>
+                        </div>
+                      )}
+
+                      <div className={styles.legCards}>
+                        {activePairing.legs.map((leg: FlightLegOption) => {
+                          const isLegLive =
+                            leg.pricingSource === "serpapi_live" ||
+                            leg.pricingSource === "duffel_live";
+                          const noDirect =
+                            leg.liveStatus === "no_direct_found";
+
+                          return (
+                            <div
+                              key={leg.travelerId}
+                              className={styles.legDetailCard}
+                            >
+                              <div className={styles.legDetailTop}>
+                                <div>
+                                  <div className={styles.legWho}>
+                                    <strong>{leg.travelerName}</strong>
+                                    <span className={styles.airlineBadge}>
+                                      {leg.airline}
+                                      {leg.flightCode ? (
+                                        <>
+                                          {" "}
+                                          ·{" "}
+                                          <span className="mono">
+                                            {leg.flightCode}
+                                          </span>
+                                        </>
+                                      ) : !leg.isHomeBaseZeroFlight ? (
+                                        isLegLive
+                                          ? " · Google Flights"
+                                          : " · Est. schedule"
+                                      ) : null}
+                                    </span>
+                                  </div>
+                                  <div className={styles.legSchedule}>
+                                    {leg.isHomeBaseZeroFlight ? (
+                                      <span>
+                                        Already based in{" "}
+                                        <strong className="mono">
+                                          {leg.originCode}
+                                        </strong>{" "}
+                                        — no flight needed
+                                      </span>
+                                    ) : (
+                                      <span>
+                                        <strong className="mono">
+                                          {leg.originCode}
+                                        </strong>{" "}
+                                        {isLegLive
+                                          ? leg.departLocal
+                                          : `~${leg.departLocal}`}{" "}
+                                        →{" "}
+                                        <strong className="mono">
+                                          {leg.destAirportCode}
+                                        </strong>{" "}
+                                        {isLegLive
+                                          ? leg.arriveLocal
+                                          : `~${leg.arriveLocal}`}{" "}
+                                        (
+                                        {isLegLive
+                                          ? formatDuration(leg.durationMins)
+                                          : `~${formatDuration(leg.durationMins)}`}
+                                        )
+                                      </span>
+                                    )}
+                                  </div>
+
+                                  {isLegLive && leg.priceLevel && (
+                                    <div className={styles.dealInsightRow}>
+                                      <span
+                                        className={
+                                          leg.priceLevel === "low"
+                                            ? styles.dealInsightLow
+                                            : leg.priceLevel === "high"
+                                              ? styles.dealInsightHigh
+                                              : styles.dealInsightTypical
+                                        }
+                                      >
+                                        {leg.priceLevel === "low"
+                                          ? "Low price on Google Flights"
+                                          : leg.priceLevel === "high"
+                                            ? "Higher than typical on Google Flights"
+                                            : "Typical price on Google Flights"}
+                                        {leg.typicalPriceRangeGbp
+                                          ? ` (typical ${formatMoney(leg.typicalPriceRangeGbp[0], currency)}–${formatMoney(leg.typicalPriceRangeGbp[1], currency)})`
+                                          : ""}
+                                      </span>
+                                    </div>
+                                  )}
+
+                                  {noDirect && (
+                                    <p className={styles.noDirectHint}>
+                                      Google Flights found no live direct
+                                      return flights on these dates — try Nearby
+                                      Airports, pick another weekend below, or
+                                      uncheck Direct flights only.
+                                    </p>
+                                  )}
+                                </div>
+
+                                <div className={styles.legPriceCol}>
+                                  <div className={styles.legPriceRow}>
+                                    {!leg.isHomeBaseZeroFlight && (
+                                      <span
+                                        className={
+                                          isLegLive
+                                            ? styles.liveTag
+                                            : styles.estTag
+                                        }
+                                      >
+                                        {isLegLive
+                                          ? "Live"
+                                          : noDirect
+                                            ? "No live direct"
+                                            : "Est."}
+                                      </span>
+                                    )}
+                                    <span className={`${styles.legPrice} mono`}>
+                                      {formatMoney(
+                                        leg.totalFlightGbp,
+                                        currency
+                                      )}
+                                    </span>
+                                  </div>
+                                  {leg.baggageFeeGbp > 0 && (
+                                    <span className={styles.bagNote}>
+                                      incl.{" "}
+                                      {formatMoney(leg.baggageFeeGbp, currency)}{" "}
+                                      bag
+                                    </span>
+                                  )}
+                                </div>
+                              </div>
+
+                              {!leg.isHomeBaseZeroFlight &&
+                                (() => {
+                                  const directLink = buildAirlineDirectUrl(
+                                    leg.airline,
+                                    leg.originCode,
+                                    leg.destAirportCode,
+                                    activeDepartDate,
+                                    activeReturnDate,
+                                    {
+                                      isDirect: leg.isDirect,
+                                      isEstimatedHubFallback:
+                                        leg.isEstimatedHubFallback,
+                                    }
+                                  );
+                                  return (
+                                    <div className={styles.legLinksRow}>
+                                      {directLink && (
+                                        <a
+                                          href={directLink.url}
+                                          target="_blank"
+                                          rel="noopener noreferrer"
+                                          className="btn-primary"
+                                        >
+                                          <span>{directLink.label}</span>
+                                          <ExternalLink size={13} />
+                                        </a>
+                                      )}
+                                      <a
+                                        href={buildGoogleFlightsUrl(
+                                          leg.originCode,
+                                          leg.destAirportCode,
+                                          activeDepartDate,
+                                          activeReturnDate,
+                                          currency,
+                                          leg.isDirect
+                                        )}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        className={
+                                          directLink
+                                            ? "btn-secondary"
+                                            : "btn-primary"
+                                        }
+                                      >
+                                        <span>Google Flights</span>
+                                        <ExternalLink size={13} />
+                                      </a>
+                                      <a
+                                        href={buildSkyscannerUrl(
+                                          leg.originCode,
+                                          leg.destAirportCode,
+                                          activeDepartDate,
+                                          activeReturnDate,
+                                          leg.isDirect,
+                                          currency
+                                        )}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        className="btn-secondary"
+                                      >
+                                        <span>Skyscanner</span>
+                                        <ExternalLink size={13} />
+                                      </a>
+                                    </div>
+                                  );
+                                })()}
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+
+                    <div className={styles.block}>
+                      <WeekendPriceMatrix
+                        mode="single"
+                        singleDestination={destination}
+                        query={query}
+                        referenceIso={referenceIso}
+                        monthIso={drawerMatrixMonth}
+                        nights={drawerMatrixNights}
+                        currency={currency}
+                        onMonthChange={setDrawerMatrixMonth}
+                        onNightsChange={setDrawerMatrixNights}
+                        onSelectWindow={(slug, dep, ret) =>
+                          onSelectMatrixWindow(slug, dep, ret)
+                        }
+                        liveProviderConfigured={liveProviderConfigured}
+                        liveCalendarsByCity={liveMatrixProp}
+                        loadingCitySlugs={
+                          drawerCalLoading ? { [destination.slug]: true } : {}
+                        }
+                        onLoadLiveCityCalendar={onLoadLiveMatrix}
+                      />
+                    </div>
+                  </>
+                );
+              })()}
             </div>
           )}
 
@@ -1240,7 +1469,20 @@ function TripDetailDrawerInner({
                 {formatMoney(combinedTotalGbp, currency)}
               </span>
               <span className={styles.footerLabel}>
-                {match.dataSource === "estimates" ? "est. total" : "live total"}{" "}
+                {flyingLegs.length > 0 &&
+                flyingLegs.every(
+                  (l) =>
+                    l.pricingSource === "serpapi_live" ||
+                    l.pricingSource === "duffel_live"
+                )
+                  ? "live total"
+                  : flyingLegs.some(
+                        (l) =>
+                          l.pricingSource === "serpapi_live" ||
+                          l.pricingSource === "duffel_live"
+                      )
+                    ? "mixed live total"
+                    : "est. total"}{" "}
                 (~{formatMoney(perPersonAvgGbp, currency)} each)
               </span>
             </div>

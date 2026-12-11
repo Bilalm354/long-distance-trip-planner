@@ -5,10 +5,13 @@ import {
   AlertTriangle,
   Bookmark,
   Calendar,
+  Check,
   CheckCircle2,
+  Loader2,
   Plane,
   Sun,
   Utensils,
+  Zap,
 } from "lucide-react";
 import { formatMoney } from "@/lib/currency";
 import { formatDisplayDate } from "@/lib/searchEngine";
@@ -20,6 +23,9 @@ interface DestinationCardProps {
   currency: Currency;
   isSaved: boolean;
   isFlexibleMode: boolean;
+  liveProviderConfigured?: boolean;
+  isCheckingLive?: boolean;
+  onCheckLive?: (match: DestinationMatch) => void;
   onOpenDetail: (match: DestinationMatch) => void;
   onToggleSave: (match: DestinationMatch) => void;
 }
@@ -56,12 +62,25 @@ export function DestinationCard({
   currency,
   isSaved,
   isFlexibleMode,
+  liveProviderConfigured = false,
+  isCheckingLive = false,
+  onCheckLive,
   onOpenDetail,
   onToggleSave,
 }: DestinationCardProps) {
   const { destination, bestPairing, defaultHotel } = match;
   const hotelTotal = defaultHotel.nightlyGbp * match.nights;
-  const isEstimate = match.dataSource === "estimates";
+  const isFullLive =
+    match.dataSource === "serpapi_live" || match.dataSource === "duffel_live";
+  const isMixedLive = match.dataSource === "mixed_live";
+  const flyingLegs = bestPairing.legs.filter((l) => !l.isHomeBaseZeroFlight);
+  const hasLowDeal = flyingLegs.some(
+    (l) =>
+      (l.pricingSource === "serpapi_live" ||
+        l.pricingSource === "duffel_live") &&
+      l.priceLevel === "low"
+  );
+  const creditCost = Math.max(1, flyingLegs.length);
 
   const breakdownParts = bestPairing.legs.map((l) =>
     l.isHomeBaseZeroFlight
@@ -112,9 +131,16 @@ export function DestinationCard({
               <span className={`${styles.totalPrice} mono`}>
                 {formatMoney(match.combinedTotalGbp, currency)}
               </span>
-              <span className={styles.totalSuffix}>
-                {isEstimate ? "combined est." : "live combined"}
-              </span>
+              {isFullLive ? (
+                <span className={styles.livePill}>Live</span>
+              ) : isMixedLive ? (
+                <span className={styles.mixedPill}>Live + Est.</span>
+              ) : (
+                <span className={styles.totalSuffix}>combined est.</span>
+              )}
+              {hasLowDeal && (
+                <span className={styles.dealPill}>Low price</span>
+              )}
             </div>
             <p className={styles.perPerson}>
               ~{formatMoney(match.perPersonAvgGbp, currency)} each ·{" "}
@@ -158,28 +184,46 @@ export function DestinationCard({
 
         {/* Traveler Flight Legs */}
         <div className={styles.legsList}>
-          {bestPairing.legs.map((leg) => (
-            <div key={leg.travelerId} className={styles.legRow}>
-              <span className={styles.legTraveler}>
-                <Plane size={13} className={styles.legIcon} />
-                <strong>{leg.travelerName}</strong>
-              </span>
-              {leg.isHomeBaseZeroFlight ? (
-                <span className={styles.legRoute}>
-                  Already in <span className="mono">{leg.originCode}</span>
+          {bestPairing.legs.map((leg) => {
+            const isLegLive =
+              leg.pricingSource === "serpapi_live" ||
+              leg.pricingSource === "duffel_live";
+            const noDirect = leg.liveStatus === "no_direct_found";
+            return (
+              <div key={leg.travelerId} className={styles.legRow}>
+                <span className={styles.legTraveler}>
+                  <Plane size={13} className={styles.legIcon} />
+                  <strong>{leg.travelerName}</strong>
                 </span>
-              ) : (
-                <span className={styles.legRoute}>
-                  <span className="mono">
-                    {leg.originCode} → {leg.destAirportCode}
-                  </span>{" "}
-                  · {isEstimate ? `~${formatDuration(leg.durationMins)}` : formatDuration(leg.durationMins)}{" "}
-                  · {isEstimate ? "est." : "lands"}{" "}
-                  <span className="mono">{leg.arriveLocal}</span>
-                </span>
-              )}
-            </div>
-          ))}
+                {leg.isHomeBaseZeroFlight ? (
+                  <span className={styles.legRoute}>
+                    Already in <span className="mono">{leg.originCode}</span>
+                  </span>
+                ) : (
+                  <div className={styles.legRight}>
+                    <span className={styles.legRoute}>
+                      <span className="mono">
+                        {leg.originCode} → {leg.destAirportCode}
+                      </span>{" "}
+                      ·{" "}
+                      {isLegLive
+                        ? formatDuration(leg.durationMins)
+                        : `~${formatDuration(leg.durationMins)}`}{" "}
+                      · {isLegLive ? "lands" : "est."}{" "}
+                      <span className="mono">{leg.arriveLocal}</span>
+                    </span>
+                    <span
+                      className={
+                        isLegLive ? styles.legMiniLive : styles.legMiniEst
+                      }
+                    >
+                      {isLegLive ? "Live" : noDirect ? "No direct" : "Est."}
+                    </span>
+                  </div>
+                )}
+              </div>
+            );
+          })}
         </div>
 
         {/* Sync & Food Status Badges */}
@@ -214,6 +258,40 @@ export function DestinationCard({
 
         {/* Action Footer */}
         <div className={styles.footer}>
+          {liveProviderConfigured && onCheckLive && flyingLegs.length > 0 && (
+            <button
+              id={`check-live-${destination.slug}`}
+              type="button"
+              className={`btn-secondary ${styles.checkLiveBtn} ${
+                isFullLive ? styles.checkLiveBtnDone : ""
+              }`}
+              disabled={isCheckingLive}
+              onClick={() => onCheckLive(match)}
+              title={
+                isFullLive
+                  ? "Live Google Flights fares loaded (cached 12h)"
+                  : `Fetch live Google Flights fares for ${destination.city} (${creditCost} SerpApi ${creditCost === 1 ? "credit" : "credits"})`
+              }
+            >
+              {isCheckingLive ? (
+                <>
+                  <Loader2 size={13} className={styles.spinIcon} />
+                  <span>Live...</span>
+                </>
+              ) : isFullLive ? (
+                <>
+                  <Check size={13} />
+                  <span>Live</span>
+                </>
+              ) : (
+                <>
+                  <Zap size={13} />
+                  <span>Live ({creditCost}cr)</span>
+                </>
+              )}
+            </button>
+          )}
+
           <button
             id={`plan-btn-${destination.slug}`}
             type="button"

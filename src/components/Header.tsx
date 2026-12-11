@@ -2,7 +2,7 @@
 
 import { BookmarkCheck, Compass } from "lucide-react";
 import { useSyncExternalStore } from "react";
-import type { Currency } from "@/lib/types";
+import type { Currency, DataSource } from "@/lib/types";
 import styles from "./Header.module.css";
 
 interface HeaderProps {
@@ -10,7 +10,7 @@ interface HeaderProps {
   onCurrencyChange: (currency: Currency) => void;
   savedCount: number;
   onOpenTripBoard: () => void;
-  dataSource: "estimates" | "duffel_live";
+  dataSource: DataSource;
 }
 
 const THEMES = [
@@ -64,6 +64,12 @@ export function Header({
         </div>
 
         <div className={styles.actions}>
+          {dataSource === "serpapi_live" && (
+            <span className={styles.liveTag}>Live Google Flights</span>
+          )}
+          {dataSource === "mixed_live" && (
+            <span className={styles.liveTag}>Live + Est. Fares</span>
+          )}
           {dataSource === "duffel_live" && (
             <span className={styles.liveTag}>Live Duffel Fares</span>
           )}
