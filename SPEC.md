@@ -125,15 +125,9 @@ Before pushing any changes:
 ### P1 — Live Budget-Airline Pricing Without Travel-Agency KYC (✅ Completed in V1.3)
 - ✅ Implemented `SerpApiFlightProvider` alongside `duffelAdapter.ts` using Google Flights (`best_flights` + `other_flights` for Ryanair/ULCC coverage), `'use cache: remote'` 12h shared caching, 0-credit quota badge/guardrails, `price_insights` deal badges, and per-leg `Live` / `Est.` / `No live direct` badges.
 
-<<<<<<< HEAD
-### P2 — Flexible Weekend Price Matrix & Reverse Visit-Home
-- Add an interactive month/weekend heatmap comparing combined `EMA` + `RIX` trip prices across every `Fri–Mon` / `Thu–Sun` window in a chosen month.
-- Support reverse Visit Home mode (**Anoushka visiting Bilal in the UK**, e.g., `RIX → EMA / BHX / STN`) in addition to visiting `RIX`.
-=======
 ### P2 — Flexible Weekend Price Matrix & Reverse Visit-Home (✅ Completed in V1.3)
 - ✅ Added `east-midlands` reverse Visit-Home destination (`RIX → EMA` direct) with both Stay-at-Home toggles enabled by default.
 - ✅ Built `WeekendPriceMatrix` multi-city and single-city monthly heatmaps (`Fri–Mon` & `Thu–Sun`, `2n`/`3n`/`4n`), powered by instant verified seasonal estimates (`0` credits) plus on-demand SerpApi `google_flights_calendar` live overlays (`1–2` credits/month/city).
->>>>>>> 2b23096 (feat(p1+p2): add on-demand SerpApi live flight pricing and monthly weekend price matrix)
 
 ### P3 — Zero-Login Shareable Trip Rooms & Fare-Drop Alerts
 - Optional lightweight database (e.g., Vercel Postgres / Neon / Supabase) enabling shareable `/trip/<roomId>` collaborative checklists, quick voting/notes, and scheduled fare-drop email/Telegram notifications for shortlisted routes.

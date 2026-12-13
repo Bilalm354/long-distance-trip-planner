@@ -1,45 +1,70 @@
-# TwoWay — Long-Distance Meetup Trip Planner
+# TwoWay: Long-Distance Meetup Trip Planner
 
-A zero-signup Next.js trip planner built for long-distance couples and friends departing from different airports — pre-configured for **Bilal (`EMA`, East Midlands UK)** and **Anoushka (`RIX`, Riga Latvia)**.
+**▶ Live: [long-distance-trip-planner.vercel.app](https://long-distance-trip-planner.vercel.app)** (no sign-up)
 
-Instead of opening separate Skyscanner/Google Flights tabs for every person and manually comparing hotels, **TwoWay** ranks shared destinations by **combined flight + shared hotel cost**, **airport/arrival-time sync**, and **local food deals**.
+A trip planner for couples and friends who live in different countries. Instead of opening Skyscanner, Google Flights and Booking.com once per person and comparing in a spreadsheet, TwoWay ranks meetup cities by the **real combined cost**: every traveller's return flight, their bag fees and one shared hotel. It also lines up arrival times, warns about split-airport traps, and links straight to the booking pages.
 
-## Deploy to Vercel (1-Click)
+It started as a tool for a real trip between East Midlands (EMA) and Riga (RIX), which are the default airports. It works for 2–4 travellers from 37 UK, Baltic and European airports.
 
-[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/import?s=https%3A%2F%2Fgithub.com%2FBilalm354%2Flong-distance-trip-planner)
+Next.js 16 (App Router, Cache Components) · React 19 · TypeScript · CSS Modules · SerpApi (Google Flights) · Vercel Runtime Cache · Vitest
 
-Or import `Bilalm354/long-distance-trip-planner` directly from [vercel.com/new](https://vercel.com/new) — `vercel.json` is pre-configured for Next.js in London (`lhr1`).
+## What it does
 
-## Features
+- **Combined cost ranking** across 20 curated destinations: `Flight A + Flight B (+ more travellers) + bag fees + shared hotel`, at Budget, Boutique or Splurge stay tiers.
+- **Exact or flexible dates.** Pin dates with weekend presets, or scan a month or the next three months for Fri–Mon, Thu–Sun or midweek trips.
+- **Weekend price matrix.** A month heatmap comparing every Thursday and Friday departure window across cities.
+- **Visit home in either direction.** Compare flying straight to one person's home airport with meeting in a third city.
+- **Arrival sync and traps.** A timeline of when each person lands, and warnings when a city has two airports (for example Rome CIA vs FCO).
+- **Live fares on demand.** Per-leg Google Flights prices (Ryanair, Jet2, easyJet, airBaltic and others) with `Live`, `Est.` or `No direct` badges and price-insight tags.
+- **Booking deep links** to airlines, Google Flights, Skyscanner, Booking.com, Google Hotels, TheFork and Google Maps, pre-filled with the trip.
+- **Share and settle up.** Share links that open on a city (`?dest=prague`), a WhatsApp summary, a Trip Board shortlist, and a 50/50 cost split from what each person actually paid.
 
-- **Single-Planner Zero-Auth Workflow:** One person plans for everyone (2–4 travelers) with zero logins. Edit names, swap from 20+ UK/Baltic/European origin airports, use quick nearby hub chips (`BHX`, `MAN`, `STN`, `VNO`, `TLL`), and set individual baggage tiers (`Under-seat`, `Overhead cabin`, `20kg checked`).
-- **Exact & Flexible Date Modes:** Search specific dates with quick weekend presets, or scan across a flexible month / next 3 months (`2`, `3`, `4`, or `7` nights; `Fri–Mon`, `Thu–Sun`, `Midweek`, or `Any`).
-- **Stay Tier & Combined Cost Ranking:** Switch globally between `Budget`, `Boutique`, and `Splurge` stays so destination rankings reflect real `Flight A + Flight B + Shared Hotel` totals. Flags split-airport traps (e.g., Rome `CIA` vs `FCO`) with transfer tips and displays visual landing-time sync timelines.
-- **Visit Home Mode:** Toggle *"Include visiting RIX directly"* to compare flying straight `EMA → RIX` alongside neutral third-city meetups.
-- **Direct Airline & Booking Deep Links:** Jump straight from any traveler's flight leg to **Ryanair**, **airBaltic**, **Jet2**, **easyJet**, **Google Flights**, or **Skyscanner**, plus **Booking.com**, **Google Hotels**, **TheFork**, and **Google Maps**.
-- **Deep-Link Sharing, WhatsApp Export & 50/50 Split:** Share URLs that open straight to a specific city (`?dest=prague`), copy a formatted WhatsApp trip summary, compare shortlisted options in the **Trip Board**, and calculate the exact 50/50 settlement inside the **Checklist** tab.
-- **Optional Live Flight API Hook:** Ships with a fast, zero-key 2026 seasonal UK/Baltic route graph + pre-filled live deep links. Optionally set `DUFFEL_ACCESS_TOKEN` in `.env.local` (or Vercel Environment Variables) to enable live Duffel fare enrichment on exact-date searches.
+## How it works
 
-## Local Setup
+```
+ SearchBar (travellers, airports, dates, tier)
+        │
+        ▼
+ lib/searchEngine ── data/routes (seasonal route graph, bag fees, base fares)
+        │           data/destinations (hotels by tier, arrival tips, food deals)
+        │  rank by combined cost + arrival sync
+        ▼
+ DestinationCard / TripDetailDrawer / WeekendPriceMatrix
+        │  "Live" button (on demand only)
+        ▼
+ /api/live-fares, /api/price-matrix ──► SerpApi Google Flights + Calendar
+        │  'use cache: remote' for 12 h, shared by every visitor
+        ▼
+ lib/liveOverlay: replace estimates with live prices per leg, keep bag fees, re-rank
+```
+
+**Free by design.** The app works with no API key: estimates come from a hand-checked seasonal route graph. Live prices use SerpApi's free tier (250 searches a month), so lookups only happen when someone asks, are batched (at most 3 destinations), cached for 12 hours across all visitors, and shown with a quota badge.
+
+**Pure domain logic.** Ranking, the live-price overlay, the price matrix, share links and the cost split are pure TypeScript in `src/lib`, tested without a browser.
+
+**No accounts.** One person plans for everyone. The Trip Board and checklist live in `localStorage` and the URL.
+
+## Develop
 
 ```bash
 npm install
-npm run dev
+npm run dev     # http://localhost:3000
+npm test        # Vitest
+npm run lint
+npm run build
 ```
 
-Open [http://localhost:3000](http://localhost:3000) in your browser.
+Live fares are optional. Copy `.env.example` to `.env.local` and set `SERPAPI_API_KEY` (free at serpapi.com). `DUFFEL_ACCESS_TOKEN` enables the older Duffel provider instead.
 
-### Optional Live Fares (Duffel)
+See [`SPEC.md`](SPEC.md) for the full architecture, file map and roadmap.
 
-```bash
-cp .env.example .env.local
-# Add DUFFEL_ACCESS_TOKEN=duffel_test_...
+## Project layout
+
 ```
-
-## Verification Scripts
-
-```bash
-npm test      # Run Vitest unit test suite
-npm run lint  # Run ESLint
-npm run build # Run production Next.js build
+src/app/              page, layout, /api/live-fares, /api/price-matrix, /api/search (legacy Duffel)
+src/components/       planner, search bar, destination cards, trip drawer, price matrix, shortlist
+src/data/             airports, destinations, seasonal routes
+src/lib/              searchEngine, liveOverlay, priceMatrix, deepLinks, shareState, splitCalculator
+src/lib/providers/    SerpApi (with remote cache) and Duffel adapters
+tests/                Vitest unit tests
 ```
