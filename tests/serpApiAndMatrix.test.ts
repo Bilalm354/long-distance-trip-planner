@@ -205,7 +205,7 @@ describe("Per-leg live fare overlay & baggage preservation", () => {
     expect(updatedRix.totalFlightGbp).toBe(118 + rixLeg.baggageFeeGbp);
     expect(updatedRix.priceLevel).toBe("low");
 
-    // Full live check on Visit Sam (East Midlands): only Alex flies -> serpapi_live!
+    // Full live check on Your Home (East Midlands): only Partner flies -> serpapi_live!
     const emaHome = baseline.matches.find((m) => m.destination.slug === "east-midlands")!;
     expect(emaHome.dataSource).toBe("estimates");
     const emaOverrides: Record<string, LiveLegOverride> = {
@@ -263,7 +263,7 @@ describe("P2 Monthly Weekend Price Matrix engine", () => {
     const baseQuery = buildDefaultSearchQuery(REF_DATE);
     const emaDest = DESTINATIONS.find((d) => d.slug === "east-midlands")!;
 
-    // Baseline estimate matrix costs 1 SerpApi credit (only Alex flies) & £0 stay
+    // Baseline estimate matrix costs 1 SerpApi credit (only Partner flies) & £0 stay
     const estMatrix = buildCityWeekendMatrix(
       emaDest,
       baseQuery,
@@ -274,7 +274,7 @@ describe("P2 Monthly Weekend Price Matrix engine", () => {
     expect(estMatrix.liveCreditCost).toBe(1);
     expect(estMatrix.dataSource).toBe("estimates");
 
-    // Overlay Alex live calendar where RIX -> EMA operates on Fridays £60..£95 (not Thursdays)
+    // Overlay Partner live calendar where RIX -> EMA operates on Fridays £60..£95 (not Thursdays)
     const liveMatrix = buildCityWeekendMatrix(
       emaDest,
       baseQuery,

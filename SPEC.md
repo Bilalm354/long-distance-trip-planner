@@ -8,7 +8,7 @@
 
 ## 1. Product Vision & Non-Negotiable Principles
 
-TwoWay helps long-distance couples and friends flying out of different home airports plan one shared meetup trip in a single interface — starting with **Sam (`EMA`, East Midlands UK)** and **Alex (`RIX`, Riga Latvia)**, and supporting 2–4 travelers.
+TwoWay helps long-distance couples and friends flying out of different home airports plan one shared meetup trip in a single interface — starting with **You (`EMA`, East Midlands UK)** and **Partner (`RIX`, Riga Latvia)**, and supporting 2–4 travelers.
 
 Instead of opening separate Skyscanner, Google Flights, Booking.com, and Google Maps tabs for each person, TwoWay computes combined totals and travel coordination in one view.
 
@@ -61,7 +61,7 @@ Before pushing any changes:
 
 ### Core Domain Logic (`src/lib/`)
 - `src/lib/types.ts`: Shared TypeScript contracts (`SearchQuery`, `HotelTier`, `LiveLegOverride`, `CityWeekendMatrix`, `SerpApiQuotaInfo`, `ActualTripCosts`, `SavedChecklistState`, search result types).
-- `src/lib/defaultQuery.ts`: Default planner config (`Sam` from `EMA`, `Alex` from `RIX`, both Stay-at-Home flags `true`, `hotelTier: "budget"`).
+- `src/lib/defaultQuery.ts`: Default planner config (`You` from `EMA`, `Partner` from `RIX`, both Stay-at-Home flags `true`, `hotelTier: "budget"`).
 - `src/lib/searchEngine.ts`: `searchMeetupTrips`, `pickHotelForTier`, exact-date & flexible-window evaluation, arrival-sync scoring, baggage fee calculation, combined cost sorting.
 - `src/lib/liveOverlay.ts`: Pure per-leg live fare overlay (`makeLiveLegKey`, `applyLiveOverridesToMatch`, `applyLiveOverridesToResponse`) preserving baggage fees and re-ranking totals.
 - `src/lib/priceMatrix.ts`: P2 monthly weekend price matrix builder (`buildCityWeekendMatrix`, `buildMultiCityWeekendMatrix`, `getMonthWeekendWindows`) combining seasonal baseline routes with live Google Flights calendar feeds.
@@ -99,7 +99,7 @@ Before pushing any changes:
 ## 4. Currently Shipped Scope (V1.0 – V1.3)
 
 - Multi-origin setup (`EMA` + `RIX` defaults, 2–4 travelers, editable names, baggage tiers, nearby airport quick-swap chips: `BHX`/`MAN`/`STN` and `VNO`/`TLL`).
-- Bidirectional Stay-at-Home toggles (`Include Sam's home EMA` & `Include Alex's home RIX`, both enabled by default).
+- Bidirectional Stay-at-Home toggles (`Include your home EMA` & `Include Partner's home RIX`, both enabled by default).
 - Exact-date search + quick weekend presets, Flexible-date scanning, and **Monthly Weekend Price Matrix** comparing every Thu & Fri departure window across cities (`0`-credit seasonal estimates + 1–2 credit live Google Flights calendar overlays).
 - On-demand **Live Google Flights pricing via SerpApi** (`Ryanair`, `Jet2`, `easyJet`, `airBaltic`, etc.) with 12h shared Vercel Runtime Cache, currency-normalized keys, quota badge & guardrails, `price_insights` deal pills, and per-leg `Live` / `No live direct` / `Est.` badges.
 - Global Stay Tier selector (`Budget` / `Boutique` / `Splurge`), Visit Home filtering, arrival-sync visual timelines, split-airport warnings, 4-tab `TripDetailDrawer`, `ShortlistDrawer`, WhatsApp export, and 50/50 couple split calculator.
@@ -120,7 +120,7 @@ Before pushing any changes:
 1. ✅ **Verify Vercel Deployment via Vercel MCP:** Inspected deployment status, production URL (`https://long-distance-trip-planner.vercel.app`), build logs, zero runtime errors, and `lhr1` region execution.
 2. ✅ **Full Live Production Browser Audit & Mobile Drawer Polish:** Audited desktop (`1440×900`) and mobile (`390×844`); fixed mobile `TripDetailDrawer` tab bar overflow/scrollbar, compact action strip, single-line `"Saved in Board"` CTA, and PNR placeholder fit.
 3. ✅ **Replace the 4 Reused Destination Images & Clean Starter Boilerplate:** Added dedicated photography (`tenerife.jpg`, `paphos.jpg`) and bespoke SVGs (`larnaca.svg`, `palma.svg`), and removed unused Create Next App files in `public/` plus redundant `src/app/favicon.ico`.
-4. ✅ **Audit & Harden External Deep Links (`src/lib/deepLinks.ts`):** Fixed Jet2 city/airport slug URLs, upgraded easyJet to prefilled `/deeplink`, added Wizz Air route links, and sanitized `(Visit Alex)` from `Riga` hotel/food searches.
+4. ✅ **Audit & Harden External Deep Links (`src/lib/deepLinks.ts`):** Fixed Jet2 city/airport slug URLs, upgraded easyJet to prefilled `/deeplink`, added Wizz Air route links, and sanitized `(Partner's Home)` from `Riga` hotel/food searches.
 
 ### P1 — Live Budget-Airline Pricing Without Travel-Agency KYC (✅ Completed in V1.3)
 - ✅ Implemented `SerpApiFlightProvider` alongside `duffelAdapter.ts` using Google Flights (`best_flights` + `other_flights` for Ryanair/ULCC coverage), `'use cache: remote'` 12h shared caching, 0-credit quota badge/guardrails, `price_insights` deal badges, and per-leg `Live` / `Est.` / `No live direct` badges.

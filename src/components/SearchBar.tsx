@@ -54,10 +54,12 @@ export function SearchBar({ query, referenceIso, onChange }: SearchBarProps) {
   const monthOptions = getFlexibleMonthOptions(referenceIso);
   const nights = diffNightsIso(query.departDate, query.returnDate);
 
-  const firstName = query.travelers[0]?.name.trim() || "Sam";
+  const firstName = query.travelers[0]?.name.trim() || "You";
   const firstAirport = query.travelers[0]?.airportCode.toUpperCase() || "EMA";
-  const secondName = query.travelers[1]?.name.trim() || "Alex";
+  const secondName = query.travelers[1]?.name.trim() || "Partner";
   const secondAirport = query.travelers[1]?.airportCode.toUpperCase() || "RIX";
+  const possessive = (name: string) =>
+    name.toLowerCase() === "you" ? "your place" : `${name}'s`;
 
   function updateTraveler(idx: number, patch: Partial<TravelerInput>) {
     const updated = query.travelers.map((t, i) =>
@@ -533,7 +535,7 @@ export function SearchBar({ query, referenceIso, onChange }: SearchBarProps) {
             }
           />
           <span>
-            Stay at {firstName}&apos;s ({firstAirport})
+            Stay at {possessive(firstName)} ({firstAirport})
           </span>
         </label>
 
@@ -547,7 +549,7 @@ export function SearchBar({ query, referenceIso, onChange }: SearchBarProps) {
             }
           />
           <span>
-            Stay at {secondName}&apos;s ({secondAirport})
+            Stay at {possessive(secondName)} ({secondAirport})
           </span>
         </label>
 

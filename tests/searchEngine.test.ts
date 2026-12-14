@@ -308,7 +308,7 @@ describe("TwoWay multi-origin search engine", () => {
       rigaHome.bestPairing.legs.find((l) => l.originCode === "RIX")?.isHomeBaseZeroFlight
     ).toBe(true);
 
-    // Disable only Sam's home visit (EMA)
+    // Disable only your home visit (EMA)
     const onlySecond = searchMeetupTrips(
       { ...baseQuery, includeVisitFirstHome: false, includeVisitSecondHome: true },
       REF_DATE
@@ -316,7 +316,7 @@ describe("TwoWay multi-origin search engine", () => {
     expect(onlySecond.matches.map((m) => m.destination.slug)).not.toContain("east-midlands");
     expect(onlySecond.matches.map((m) => m.destination.slug)).toContain("riga");
 
-    // Disable only Alex's home visit (RIX)
+    // Disable only Partner's home visit (RIX)
     const onlyFirst = searchMeetupTrips(
       { ...baseQuery, includeVisitFirstHome: true, includeVisitSecondHome: false },
       REF_DATE
@@ -436,30 +436,30 @@ describe("Deep links, split calculator & share URL encoding", () => {
     expect(bkg).toContain("booking.com/searchresults.html");
     expect(bkg).toContain("checkin=2027-02-12");
 
-    const rigaBkg = buildBookingHotelUrl("Riga (Visit Alex)", "Latvia", "2027-02-12", "2027-02-15", 2);
+    const rigaBkg = buildBookingHotelUrl("Riga (Partner's Home)", "Latvia", "2027-02-12", "2027-02-15", 2);
     expect(rigaBkg).toContain("ss=Riga%2C+Latvia");
     expect(rigaBkg).not.toContain("Visit");
 
-    const emaBkg = buildBookingHotelUrl("East Midlands (Visit Sam)", "United Kingdom", "2027-02-12", "2027-02-15", 2);
+    const emaBkg = buildBookingHotelUrl("East Midlands (Your Home)", "United Kingdom", "2027-02-12", "2027-02-15", 2);
     expect(emaBkg).toContain("ss=East+Midlands%2C+United+Kingdom");
-    expect(emaBkg).not.toContain("Sam");
+    expect(emaBkg).not.toContain("Your Home");
 
     const gh = buildGoogleHotelsUrl("Prague", "2027-02-12", "2027-02-15", 2);
     expect(gh).toContain("google.com/travel/hotels/Prague");
 
-    const rigaGh = buildGoogleHotelsUrl("Riga (Visit Alex)", "2027-02-12", "2027-02-15", 2);
+    const rigaGh = buildGoogleHotelsUrl("Riga (Partner's Home)", "2027-02-12", "2027-02-15", 2);
     expect(rigaGh).toContain("google.com/travel/hotels/Riga?");
 
     const tf = buildTheForkUrl("Prague");
     expect(tf).toBe("https://www.thefork.com/search?cityName=Prague");
 
-    const rigaTf = buildTheForkUrl("Riga (Visit Alex)");
+    const rigaTf = buildTheForkUrl("Riga (Partner's Home)");
     expect(rigaTf).toBe("https://www.thefork.com/search?cityName=Riga");
 
     const gm = buildGoogleMapsFoodUrl("Lokal Dlouha", "Prague");
     expect(gm).toContain("google.com/maps/search");
 
-    const rigaGm = buildGoogleMapsFoodUrl("Riga Central Market", "Riga (Visit Alex)");
+    const rigaGm = buildGoogleMapsFoodUrl("Riga Central Market", "Riga (Partner's Home)");
     expect(rigaGm).toContain("query=Riga+Central+Market%2C+Riga");
     expect(rigaGm).not.toContain("Visit");
   });
@@ -480,8 +480,8 @@ describe("Deep links, split calculator & share URL encoding", () => {
 
   it("calculates 50/50 couple settlement accurately across flights and shared hotel", () => {
     const travelers = [
-      { id: "t-1", name: "Sam" },
-      { id: "t-2", name: "Alex" },
+      { id: "t-1", name: "You" },
+      { id: "t-2", name: "Partner" },
     ];
 
     const split = calculateCoupleSplit(travelers, {
@@ -493,7 +493,7 @@ describe("Deep links, split calculator & share URL encoding", () => {
     expect(split.totalSpent).toBe(296);
     expect(split.equalShare).toBe(148);
     expect(split.transfers).toEqual([
-      { fromName: "Alex", toName: "Sam", amount: 64 },
+      { fromName: "Partner", toName: "You", amount: 64 },
     ]);
 
     const emptySplit = calculateCoupleSplit(travelers, {

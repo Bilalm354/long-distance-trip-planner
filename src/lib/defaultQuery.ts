@@ -7,13 +7,13 @@ export function buildDefaultSearchQuery(referenceIso: string): SearchQuery {
     travelers: [
       {
         id: "t-1",
-        name: "Sam",
+        name: "You",
         airportCode: "EMA",
         baggageTier: "underseat",
       },
       {
         id: "t-2",
-        name: "Alex",
+        name: "Partner",
         airportCode: "RIX",
         baggageTier: "underseat",
       },
