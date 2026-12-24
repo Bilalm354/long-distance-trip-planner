@@ -1,8 +1,17 @@
 import { connection, NextResponse } from "next/server";
+import {
+  checkLiveBudget,
+  isBookableWindow,
+  isKnownDestinationAirport,
+  isKnownOrigin,
+  isRateLimited,
+  MAX_TRAVELERS,
+} from "@/lib/liveFareGuard";
 import { makeLiveLegKey } from "@/lib/liveOverlay";
 import {
   getCachedSerpApiOffer,
   getCachedSerpApiQuota,
+  getSerpApiDayStartBalance,
 } from "@/lib/providers/cachedSerpApi";
 import { duffelProvider } from "@/lib/providers/duffelAdapter";
 import { serpApiProvider } from "@/lib/providers/serpApiAdapter";
@@ -44,6 +53,13 @@ export async function GET() {
 
 export async function POST(request: Request) {
   try {
+    if (isRateLimited(request)) {
+      return NextResponse.json(
+        { error: "Too many live checks at once. Try again in a minute." },
+        { status: 429, headers: { "Retry-After": "60" } }
+      );
+    }
+
     if (!serpApiProvider.isConfigured()) {
       return NextResponse.json(
         {
@@ -68,31 +84,7 @@ export async function POST(request: Request) {
     // Hard cap per request to protect SerpApi monthly search credits
     const cappedTargets = body.targets.slice(0, 3);
 
-    // 0-credit quota check before firing paid searches
-    const preQuota = await serpApiProvider.fetchAccountQuota();
-    if (preQuota) {
-      if (preQuota.left <= 0) {
-        return NextResponse.json(
-          {
-            error:
-              "SerpApi monthly credit limit reached (0 left). Showing verified estimates.",
-            quota: preQuota,
-          },
-          { status: 429 }
-        );
-      }
-      if (cappedTargets.length > 1 && preQuota.left <= 5) {
-        return NextResponse.json(
-          {
-            error:
-              "Low monthly credits remaining (5 or fewer left) — click Check Live on an individual city instead of batch Top 3.",
-            quota: preQuota,
-          },
-          { status: 429 }
-        );
-      }
-    }
-
+    const todayIso = new Date().toISOString().slice(0, 10);
     const uniqueRequests = new Map<
       string,
       {
@@ -107,19 +99,18 @@ export async function POST(request: Request) {
     for (const target of cappedTargets) {
       if (
         !target ||
-        !target.departDate ||
-        !target.returnDate ||
+        !isBookableWindow(target.departDate, target.returnDate, todayIso) ||
         !Array.isArray(target.legs)
       ) {
         continue;
       }
       const directOnly = target.directOnly !== false;
-      for (const leg of target.legs) {
+      for (const leg of target.legs.slice(0, MAX_TRAVELERS)) {
         if (
           !leg ||
           leg.isHomeBaseZeroFlight ||
-          !leg.originCode ||
-          !leg.destAirportCode
+          !isKnownOrigin(leg.originCode) ||
+          !isKnownDestinationAirport(leg.destAirportCode)
         ) {
           continue;
         }
@@ -143,6 +134,24 @@ export async function POST(request: Request) {
     }
 
     const entries = Array.from(uniqueRequests.entries());
+    if (entries.length === 0) {
+      return NextResponse.json(
+        { error: "Live fares aren't available for those airports or dates." },
+        { status: 400 }
+      );
+    }
+
+    // Reading the balance is free; refuse before any paid search is made.
+    const dayStart = await getSerpApiDayStartBalance(todayIso);
+    const preQuota = await serpApiProvider.fetchAccountQuota();
+    const refusal = checkLiveBudget(preQuota, dayStart, entries.length);
+    if (refusal) {
+      return NextResponse.json(
+        { error: refusal.error, quota: preQuota },
+        { status: refusal.status }
+      );
+    }
+
     const results = await Promise.all(
       entries.map(async ([key, req]) => {
         const result = await getCachedSerpApiOffer(
