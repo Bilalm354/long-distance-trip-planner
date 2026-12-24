@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
-import { Fraunces, JetBrains_Mono, Plus_Jakarta_Sans } from "next/font/google";
+import { Bricolage_Grotesque, JetBrains_Mono, Plus_Jakarta_Sans } from "next/font/google";
 import "./globals.css";
 
-const fraunces = Fraunces({
+const bricolage = Bricolage_Grotesque({
   subsets: ["latin"],
-  variable: "--font-fraunces",
-  weight: ["500", "600", "700"],
+  variable: "--font-bricolage",
+  weight: ["600", "700", "800"],
 });
 
 const plusJakarta = Plus_Jakarta_Sans({
@@ -48,7 +48,7 @@ export default function RootLayout({
     <html
       lang="en"
       suppressHydrationWarning
-      className={`${fraunces.variable} ${plusJakarta.variable} ${jetbrainsMono.variable}`}
+      className={`${bricolage.variable} ${plusJakarta.variable} ${jetbrainsMono.variable}`}
     >
       <head>
         <script

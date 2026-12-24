@@ -98,7 +98,7 @@
 
 .removeBtn:hover {
   background-color: var(--bg-sand);
-  color: var(--accent-terracotta);
+  color: var(--accent);
 }
 
 .travelerControls {
@@ -306,8 +306,8 @@
 }
 
 .vibeChipActive {
-  background-color: var(--accent-terracotta);
-  border-color: var(--accent-terracotta);
+  background-color: var(--accent);
+  border-color: var(--accent);
   color: #ffffff;
 }
 
@@ -326,7 +326,7 @@
 }
 
 .rangeInput {
-  accent-color: var(--accent-terracotta);
+  accent-color: var(--accent);
   width: 100%;
   cursor: pointer;
 }
@@ -357,7 +357,7 @@
 }
 
 .toggleLabel input[type="checkbox"] {
-  accent-color: var(--accent-terracotta);
+  accent-color: var(--accent);
   width: 16px;
   height: 16px;
   cursor: pointer;

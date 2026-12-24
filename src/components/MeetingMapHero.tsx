@@ -1,0 +1,217 @@
+"use client";
+
+import { ArrowRight, Plane } from "lucide-react";
+import { useState, type CSSProperties } from "react";
+import { EUROPE_BORDERS, EUROPE_LAND } from "@/data/europeMap";
+import { formatMoney } from "@/lib/currency";
+import {
+  buildMeetingMapLayout,
+  VIEW_H,
+  VIEW_W,
+  type Point,
+} from "@/lib/meetingMap";
+import { formatDisplayDate } from "@/lib/searchEngine";
+import type { Currency, DestinationMatch } from "@/lib/types";
+import styles from "./MeetingMapHero.module.css";
+
+interface MeetingMapHeroProps {
+  matches: DestinationMatch[];
+  currency: Currency;
+  onOpenDetail: (match: DestinationMatch) => void;
+}
+
+const MAX_CITIES = 5;
+
+function placeLabel(point: Point): CSSProperties {
+  return {
+    left: `${(point.x / VIEW_W) * 100}%`,
+    top: `${(point.y / VIEW_H) * 100}%`,
+  };
+}
+
+function describeArrival(match: DestinationMatch): string {
+  const { arrivalGapMinutes, sameAirport, legs } = match.bestPairing;
+  if (legs.some((l) => l.isHomeBaseZeroFlight)) return "One of you is already home";
+  if (!sameAirport) return "You land at different airports";
+  if (arrivalGapMinutes === 0) return "You land together";
+  if (arrivalGapMinutes < 90) return `You land ${arrivalGapMinutes} min apart`;
+  return `You land about ${Math.round(arrivalGapMinutes / 60)}h apart`;
+}
+
+export function MeetingMapHero({
+  matches,
+  currency,
+  onOpenDetail,
+}: MeetingMapHeroProps) {
+  const [pickedSlug, setPickedSlug] = useState<string | null>(null);
+
+  // Meeting somewhere new is the point; staying at home is the fallback.
+  const away = matches.filter((m) => !m.destination.homeVisitAirportCode);
+  const cities = (away.length > 0 ? away : matches).slice(0, MAX_CITIES);
+  const match =
+    cities.find((m) => m.destination.slug === pickedSlug) ?? cities[0];
+  const layout = match ? buildMeetingMapLayout(match) : null;
+  const flightsAreLive =
+    match?.dataSource === "serpapi_live" || match?.dataSource === "duffel_live";
+
+  return (
+    <section className={styles.hero} aria-label="Where to meet">
+      <div className={styles.copy}>
+        <h1 className={styles.headline}>
+          Two homes.
+          <br />
+          One place to meet.
+        </h1>
+        <p className={styles.lede}>
+          See which city is cheapest for both of you, flights and hotel included.
+        </p>
+      </div>
+
+      <div className={styles.map}>
+        <svg
+          viewBox={`0 0 ${VIEW_W} ${VIEW_H}`}
+          className={styles.canvas}
+          role="img"
+          aria-label={
+            match
+              ? `Map of flights to ${match.destination.city} from ${match.bestPairing.legs
+                  .map((l) => l.originCode)
+                  .join(" and ")}`
+              : "Map of Europe"
+          }
+        >
+          <g
+            className={styles.camera}
+            style={{
+              transform: layout
+                ? `translate(${layout.camera.x}px, ${layout.camera.y}px) scale(${layout.camera.scale})`
+                : "translate(-190px, -130px) scale(0.62)",
+            }}
+          >
+            <path d={EUROPE_LAND} className={styles.landShadow} />
+            <path d={EUROPE_LAND} className={styles.land} />
+            <path d={EUROPE_BORDERS} className={styles.borders} />
+          </g>
+
+          {match && layout && (
+            <g key={match.destination.slug}>
+              {layout.routes.map(
+                (route, i) =>
+                  !route.isHome && (
+                    <g key={route.travelerId} className={styles[`tone${i % 4}`]}>
+                      <path d={route.path} pathLength={1} className={styles.route} />
+                      <circle
+                        cx={route.origin.x}
+                        cy={route.origin.y}
+                        r="7"
+                        className={styles.home}
+                      />
+                      <g
+                        className={styles.plane}
+                        style={{ offsetPath: `path("${route.path}")` }}
+                      >
+                        <circle r="15" className={styles.planeDisc} />
+                        <path
+                          className={styles.planeShape}
+                          d="M10 0c0-1.3-1.500-1.900-2.800-1.900H3.200L-1.500-9h-2.400L-1.600-1.900h-4.200L-7.900-4.600h-1.900L-8.500 0l-1.300 4.600h1.900l2.100-2.700h4.200L-3.900 9h2.400L3.200 1.900h4C8.500 1.900 10 1.300 10 0z"
+                        />
+                      </g>
+                    </g>
+                  )
+              )}
+              <circle
+                cx={layout.meeting.x}
+                cy={layout.meeting.y}
+                r="12"
+                className={styles.pulse}
+              />
+              <circle
+                cx={layout.meeting.x}
+                cy={layout.meeting.y}
+                r="11"
+                className={styles.meeting}
+              />
+            </g>
+          )}
+        </svg>
+
+        {match && layout && (
+          <div key={match.destination.slug} aria-hidden="true">
+            {layout.routes.map(
+              (route, i) =>
+                !route.isHome && (
+                  <span
+                    key={route.travelerId}
+                    className={`${styles.label} ${styles[`tone${i % 4}`]} ${
+                      route.labelAbove ? styles.labelAbove : ""
+                    }`}
+                    style={placeLabel(route.origin)}
+                  >
+                    <strong>{route.travelerName || route.originCode}</strong>
+                    <span className="mono">
+                      {route.originCode} {formatMoney(route.fareGbp, currency)}
+                    </span>
+                  </span>
+                )
+            )}
+            <span
+              className={`${styles.label} ${styles.cityLabel}`}
+              style={placeLabel(layout.meeting)}
+            >
+              {match.destination.city}
+            </span>
+          </div>
+        )}
+      </div>
+
+      {match && (
+        <div className={styles.result}>
+          <div className={styles.cities} role="group" aria-label="Compare cities">
+            {cities.map((m) => (
+              <button
+                key={m.destination.slug}
+                type="button"
+                className={styles.city}
+                aria-pressed={m === match}
+                onClick={() => setPickedSlug(m.destination.slug)}
+              >
+                {m.destination.city}
+                <span className="mono">
+                  {formatMoney(m.combinedTotalGbp, currency)}
+                </span>
+              </button>
+            ))}
+          </div>
+
+          <div className={styles.ticket} aria-live="polite">
+            <div>
+              <p className={styles.ticketDates}>
+                {formatDisplayDate(match.departDate)} to{" "}
+                {formatDisplayDate(match.returnDate)}
+              </p>
+              <p className={styles.ticketPrice}>
+                {formatMoney(match.combinedTotalGbp, currency)}
+                <span>
+                  {flightsAreLive
+                    ? "live flights + est. hotel"
+                    : "estimated, for everyone"}
+                </span>
+              </p>
+              <p className={styles.ticketNote}>{describeArrival(match)}</p>
+            </div>
+            <button
+              id="hero-plan-btn"
+              type="button"
+              className={`btn-primary ${styles.planBtn}`}
+              onClick={() => onOpenDetail(match)}
+            >
+              <Plane size={16} aria-hidden="true" />
+              <span>Plan {match.destination.city}</span>
+              <ArrowRight size={16} aria-hidden="true" />
+            </button>
+          </div>
+        </div>
+      )}
+    </section>
+  );
+}

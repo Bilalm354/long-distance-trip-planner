@@ -17,7 +17,8 @@ import {
 } from "lucide-react";
 import { DestinationCard } from "@/components/DestinationCard";
 import { Header } from "@/components/Header";
-import { SearchBar } from "@/components/SearchBar";
+import { MeetingMapHero } from "@/components/MeetingMapHero";
+import { SearchSummary } from "@/components/SearchSummary";
 import { ShortlistDrawer } from "@/components/ShortlistDrawer";
 import { TripDetailDrawer } from "@/components/TripDetailDrawer";
 import { WeekendPriceMatrix } from "@/components/WeekendPriceMatrix";
@@ -410,7 +411,7 @@ export function PlannerClient({
         } else if (noDirectHits > 0) {
           showToast("No live direct return flights found on Google Flights for those dates");
         } else {
-          showToast("Live fare check unavailable — keeping verified estimates");
+          showToast("Live fare check unavailable — keeping estimates");
         }
       }
     } catch {
@@ -857,21 +858,15 @@ export function PlannerClient({
       />
 
       <main className={`container ${styles.main}`}>
-        {/* Editorial Intro */}
-        <section className={styles.heroIntro}>
-          <h1 className={styles.headline}>
-            Plan one trip from two airports.
-          </h1>
-          <p className={styles.subheadline}>
-            Enter everyone&apos;s home airport once, search exact or flexible
-            dates, and rank destinations by{" "}
-            <strong>combined flights + shared hotel</strong>, synced arrival
-            times, and local food deals.
-          </p>
-        </section>
+        {/* Meeting Map */}
+        <MeetingMapHero
+          matches={response.matches}
+          currency={query.currency}
+          onOpenDetail={handleOpenDetail}
+        />
 
         {/* Search & Filter Studio */}
-        <SearchBar
+        <SearchSummary
           query={query}
           referenceIso={referenceIso}
           onChange={runSearch}
@@ -891,7 +886,7 @@ export function PlannerClient({
               </span>
             ) : (
               <span className={styles.seasonHint}>
-                Verified seasonal routes
+                Estimated prices
               </span>
             )}
           </div>
@@ -1023,7 +1018,7 @@ export function PlannerClient({
         {/* Transparent Pricing Disclaimer Footer */}
         <footer className={styles.footer}>
           <p>
-            <strong>How pricing works:</strong> Cards start with verified
+            <strong>How pricing works:</strong> Cards start with
             2026/27 seasonal estimates so you can filter dates, stay tiers,
             and baggage without spending API credits. Tap{" "}
             <strong>Live</strong> on any city (or open the{" "}

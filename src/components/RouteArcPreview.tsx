@@ -43,7 +43,7 @@ export function RouteArcPreview({ legs, destination }: RouteArcPreviewProps) {
         height: "140px",
         backgroundColor: "var(--bg-sand)",
         borderRadius: "10px",
-        border: "1px solid #E3DDD1",
+        border: "1px solid var(--border-hairline)",
         display: "block",
       }}
     >
@@ -71,8 +71,7 @@ export function RouteArcPreview({ legs, destination }: RouteArcPreviewProps) {
         const midX = (orig.x + destPoint.x) / 2;
         const arcLift = Math.max(18, Math.abs(orig.x - destPoint.x) * 0.22);
         const midY = Math.min(orig.y, destPoint.y) - arcLift;
-        const isFirst = idx === 0;
-        const strokeColor = isFirst ? "var(--arc-a)" : "var(--arc-b)";
+        const strokeColor = `var(--arc-${"abcd"[idx % 4]})`;
 
         const anchor = leg.isHomeBaseZeroFlight
           ? avgFlyingX >= destPoint.x
@@ -121,7 +120,7 @@ export function RouteArcPreview({ legs, destination }: RouteArcPreviewProps) {
               fontSize="10"
               fontWeight="600"
               fontFamily="var(--font-mono)"
-              fill="#181A1F"
+              fill="var(--text-ink)"
               stroke="var(--bg-sand)"
               strokeWidth="3"
               paintOrder="stroke"
@@ -137,7 +136,7 @@ export function RouteArcPreview({ legs, destination }: RouteArcPreviewProps) {
         cx={destPoint.x}
         cy={destPoint.y}
         r="6.5"
-        fill="#181A1F"
+        fill="var(--text-ink)"
         stroke="#FFFFFF"
         strokeWidth="2"
       />
@@ -148,7 +147,7 @@ export function RouteArcPreview({ legs, destination }: RouteArcPreviewProps) {
         fontSize="11"
         fontWeight="700"
         fontFamily="var(--font-sans)"
-        fill="#181A1F"
+        fill="var(--text-ink)"
         stroke="var(--bg-sand)"
         strokeWidth="4"
         paintOrder="stroke"

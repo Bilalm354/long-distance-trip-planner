@@ -14,9 +14,13 @@ interface HeaderProps {
 }
 
 const THEMES = [
-  { id: "classic", label: "Terracotta", color: "#c45531" },
-  { id: "rose", label: "Rose", color: "#d6457f" },
-  { id: "sky", label: "Sky", color: "#3a86d1" },
+  {
+    id: "duo",
+    label: "Blue and pink",
+    color: "linear-gradient(135deg, #2448e6 50%, #e6317f 50%)",
+  },
+  { id: "rose", label: "Rose", color: "#e6317f" },
+  { id: "sky", label: "Sky", color: "#1b84e0" },
 ];
 
 const themeListeners = new Set<() => void>();
@@ -36,13 +40,13 @@ export function Header({
 }: HeaderProps) {
   const theme = useSyncExternalStore(
     subscribeTheme,
-    () => document.documentElement.getAttribute("data-theme") || "classic",
-    () => "classic",
+    () => document.documentElement.getAttribute("data-theme") || "duo",
+    () => "duo",
   );
 
   function pickTheme(id: string) {
     const root = document.documentElement;
-    if (id === "classic") root.removeAttribute("data-theme");
+    if (id === "duo") root.removeAttribute("data-theme");
     else root.setAttribute("data-theme", id);
     try {
       localStorage.setItem("twoway-theme", id);
@@ -82,7 +86,7 @@ export function Header({
                 className={`${styles.themeDot} ${
                   theme === t.id ? styles.themeDotActive : ""
                 }`}
-                style={{ backgroundColor: t.color }}
+                style={{ background: t.color }}
                 onClick={() => pickTheme(t.id)}
                 aria-pressed={theme === t.id}
                 aria-label={t.label}

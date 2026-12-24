@@ -165,8 +165,8 @@
 }
 
 .swatchHigh {
-  background-color: var(--accent-terracotta-tint);
-  border-color: rgba(196, 85, 49, 0.35);
+  background-color: var(--accent-tint);
+  border-color: var(--accent);
 }
 
 .liveDot {
@@ -209,7 +209,7 @@
 
 .loadLiveBtnDone {
   background-color: var(--status-sage-tint);
-  border-color: rgba(36, 106, 85, 0.35);
+  border-color: rgba(11, 117, 98, 0.35);
   color: var(--status-sage);
 }
 
@@ -343,7 +343,7 @@
 
 .rowLiveBtnActive {
   background-color: var(--status-sage-tint);
-  border-color: rgba(36, 106, 85, 0.35);
+  border-color: rgba(11, 117, 98, 0.35);
   color: var(--status-sage);
 }
 
@@ -376,7 +376,7 @@
 
 .matrixBtn:hover {
   transform: translateY(-1px);
-  border-color: var(--accent-terracotta);
+  border-color: var(--accent);
 }
 
 .cellLow {
@@ -390,8 +390,8 @@
 }
 
 .cellHigh {
-  background-color: var(--accent-terracotta-tint);
-  color: var(--accent-terracotta);
+  background-color: var(--accent-tint);
+  color: var(--accent);
 }
 
 .cellCheapest {
@@ -441,7 +441,7 @@
 }
 
 .singleTile:hover:not(:disabled) {
-  border-color: var(--accent-terracotta);
+  border-color: var(--accent);
   transform: translateY(-1px);
 }
 

@@ -41,9 +41,9 @@
   inset: 0;
   background: linear-gradient(
     to top,
-    rgba(24, 26, 31, 0.78) 0%,
-    rgba(24, 26, 31, 0.18) 52%,
-    rgba(24, 26, 31, 0.28) 100%
+    rgba(18, 22, 58, 0.78) 0%,
+    rgba(18, 22, 58, 0.18) 52%,
+    rgba(18, 22, 58, 0.28) 100%
   );
 }
 
@@ -76,7 +76,7 @@
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  background-color: rgba(24, 26, 31, 0.72);
+  background-color: rgba(18, 22, 58, 0.72);
   color: #ffffff;
   font-size: 0.75rem;
   font-weight: 600;
@@ -198,9 +198,9 @@
 }
 
 .saveIconBtnActive {
-  background-color: var(--accent-terracotta-tint);
-  border-color: var(--accent-terracotta);
-  color: var(--accent-terracotta);
+  background-color: var(--accent-tint);
+  border-color: var(--accent);
+  color: var(--accent);
 }
 
 .dateBanner {
@@ -215,7 +215,7 @@
 }
 
 .dateBannerFlex {
-  background-color: var(--accent-terracotta-tint);
+  background-color: var(--accent-tint);
   color: var(--text-ink);
 }
 
@@ -243,7 +243,7 @@
 }
 
 .legIcon {
-  color: var(--accent-terracotta);
+  color: var(--accent);
 }
 
 .legRight {
@@ -332,7 +332,7 @@
 
 .checkLiveBtnDone {
   background-color: var(--status-sage-tint);
-  border-color: rgba(36, 106, 85, 0.35);
+  border-color: rgba(11, 117, 98, 0.35);
   color: var(--status-sage);
 }
 

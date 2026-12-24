@@ -590,14 +590,14 @@ function TripDetailDrawerInner({
                               style={{
                                 width: `${leftPct}%`,
                                 backgroundColor:
-                                  i === 0 ? "var(--arc-a)" : "var(--arc-b)",
+                                  `var(--arc-${"abcd"[i % 4]})`,
                               }}
                             />
                             <span
                               className={`${styles.timelineDot} mono`}
                               style={{
                                 left: `${leftPct}%`,
-                                borderColor: i === 0 ? "var(--arc-a)" : "var(--arc-b)",
+                                borderColor: `var(--arc-${"abcd"[i % 4]})`,
                               }}
                             >
                               {leg.arriveLocal}
@@ -708,7 +708,7 @@ function TripDetailDrawerInner({
                           <AlertTriangle size={15} />
                           <span>
                             <strong>Seasonal estimate:</strong> Fares and
-                            typical times are modeled from verified 2026/27
+                            typical times are modelled from 2026/27
                             route schedules and vary daily. Tap{" "}
                             {liveProviderConfigured
                               ? "Check Live Fares above or a"

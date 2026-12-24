@@ -25,7 +25,7 @@
   width: 36px;
   height: 36px;
   border-radius: 10px;
-  background-color: var(--accent-terracotta);
+  background-color: var(--accent);
   color: #ffffff;
   display: inline-flex;
   align-items: center;
@@ -123,8 +123,8 @@
   height: 20px;
   padding: 0 6px;
   border-radius: var(--radius-pill);
-  background-color: var(--accent-terracotta-tint);
-  color: var(--accent-terracotta);
+  background-color: var(--accent-tint);
+  color: var(--accent);
   font-size: 0.75rem;
   font-weight: 600;
 }
