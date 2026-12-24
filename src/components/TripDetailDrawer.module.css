@@ -2,7 +2,7 @@
   position: fixed;
   inset: 0;
   z-index: 60;
-  background-color: rgba(24, 26, 31, 0.45);
+  background-color: rgba(18, 22, 58, 0.45);
   display: flex;
   justify-content: flex-end;
 }
@@ -36,9 +36,9 @@
   inset: 0;
   background: linear-gradient(
     to top,
-    rgba(24, 26, 31, 0.88) 0%,
-    rgba(24, 26, 31, 0.35) 60%,
-    rgba(24, 26, 31, 0.45) 100%
+    rgba(18, 22, 58, 0.88) 0%,
+    rgba(18, 22, 58, 0.35) 60%,
+    rgba(18, 22, 58, 0.45) 100%
   );
 }
 
@@ -50,7 +50,7 @@
   height: 36px;
   border-radius: 999px;
   border: 1px solid rgba(255, 255, 255, 0.25);
-  background-color: rgba(24, 26, 31, 0.65);
+  background-color: rgba(18, 22, 58, 0.65);
   color: #ffffff;
   display: inline-flex;
   align-items: center;
@@ -59,7 +59,7 @@
 }
 
 .closeBtn:hover {
-  background-color: rgba(24, 26, 31, 0.9);
+  background-color: rgba(18, 22, 58, 0.9);
 }
 
 .heroContent {
@@ -131,9 +131,9 @@
 }
 
 .saveActionBtnActive {
-  background-color: var(--accent-terracotta-tint);
-  border-color: var(--accent-terracotta);
-  color: var(--accent-terracotta);
+  background-color: var(--accent-tint);
+  border-color: var(--accent);
+  color: var(--accent);
 }
 
 .tabBar {
@@ -170,8 +170,8 @@
 }
 
 .tabBtnActive {
-  color: var(--accent-terracotta);
-  border-bottom-color: var(--accent-terracotta);
+  color: var(--accent);
+  border-bottom-color: var(--accent);
 }
 
 .scrollBody {
@@ -259,8 +259,8 @@
 }
 
 .windowCardActive {
-  border-color: var(--accent-terracotta);
-  background-color: var(--accent-terracotta-tint);
+  border-color: var(--accent);
+  background-color: var(--accent-tint);
 }
 
 .windowDates {
@@ -293,8 +293,8 @@
 }
 
 .pairingChipActive {
-  border-color: var(--accent-terracotta);
-  background-color: var(--accent-terracotta-tint);
+  border-color: var(--accent);
+  background-color: var(--accent-tint);
 }
 
 .pairingLabel {
@@ -384,7 +384,7 @@
   position: absolute;
   transform: translateX(-50%);
   background-color: var(--bg-surface);
-  border: 2px solid var(--accent-terracotta);
+  border: 2px solid var(--accent);
   border-radius: var(--radius-pill);
   font-size: 0.72rem;
   font-weight: 600;
@@ -422,7 +422,7 @@
   gap: 8px;
   background-color: var(--status-sage-tint);
   color: var(--text-ink);
-  border: 1px solid rgba(36, 106, 85, 0.25);
+  border: 1px solid rgba(11, 117, 98, 0.25);
   border-radius: var(--radius-sm);
   padding: 9px 11px;
   font-size: 0.78rem;
@@ -528,8 +528,8 @@
 }
 
 .dealInsightHigh {
-  background-color: var(--accent-terracotta-tint);
-  color: var(--accent-terracotta);
+  background-color: var(--accent-tint);
+  color: var(--accent);
 }
 
 .noDirectHint {
@@ -625,8 +625,8 @@
 }
 
 .hotelCardActive {
-  border-color: var(--accent-terracotta);
-  background-color: var(--accent-terracotta-tint);
+  border-color: var(--accent);
+  background-color: var(--accent-tint);
 }
 
 .hotelTop {
@@ -640,7 +640,7 @@
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.04em;
-  color: var(--accent-terracotta);
+  color: var(--accent);
 }
 
 .hotelName {

@@ -114,7 +114,7 @@
 }
 
 .optionActive {
-  background-color: var(--accent-terracotta-tint);
+  background-color: var(--accent-tint);
 }
 
 .optionCode {
@@ -128,7 +128,7 @@
 }
 
 .optionActive .optionCode {
-  background-color: var(--accent-terracotta);
+  background-color: var(--accent);
   color: #ffffff;
 }
 

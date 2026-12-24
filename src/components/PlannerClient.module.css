@@ -13,31 +13,6 @@
   gap: 22px;
 }
 
-.heroIntro {
-  max-width: 720px;
-}
-
-.headline {
-  font-family: var(--font-display);
-  font-size: clamp(2rem, 4vw, 2.85rem);
-  font-weight: 700;
-  line-height: 1.1;
-  letter-spacing: -0.025em;
-  color: var(--text-ink);
-}
-
-.subheadline {
-  margin-top: 10px;
-  font-size: 1.03rem;
-  color: var(--text-slate);
-  line-height: 1.55;
-}
-
-.subheadline strong {
-  color: var(--text-ink);
-  font-weight: 600;
-}
-
 .resultsBar {
   display: flex;
   align-items: center;
@@ -73,8 +48,8 @@
   gap: 6px;
   font-size: 0.8125rem;
   font-weight: 600;
-  color: var(--accent-terracotta);
-  background-color: var(--accent-terracotta-tint);
+  color: var(--accent);
+  background-color: var(--accent-tint);
   padding: 5px 12px;
   border-radius: var(--radius-pill);
 }
@@ -120,19 +95,19 @@
 }
 
 .matrixToggleBtnActive {
-  background-color: var(--accent-terracotta-tint);
-  border-color: var(--accent-terracotta);
-  color: var(--accent-terracotta);
+  background-color: var(--accent-tint);
+  border-color: var(--accent);
+  color: var(--accent);
 }
 
 .liveBatchBtn {
-  border-color: rgba(36, 106, 85, 0.35);
+  border-color: rgba(11, 117, 98, 0.35);
   background-color: var(--status-sage-tint);
   color: var(--status-sage);
 }
 
 .liveBatchBtn:hover:not(:disabled) {
-  background-color: #dcece5;
+  background-color: #cdeee5;
 }
 
 .liveBatchBtn:disabled {

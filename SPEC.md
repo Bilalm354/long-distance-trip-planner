@@ -30,12 +30,9 @@ Instead of opening separate Skyscanner, Google Flights, Booking.com, and Google 
 
 ### Styling & Visual Tokens (`src/app/globals.css` & `src/app/layout.tsx`)
 - **Strict Vanilla CSS + CSS Modules only — NO Tailwind CSS.**
-- **Color palette (`src/app/globals.css`):**
-  - Surfaces: `--bg-canvas: #f7f4ee`, `--bg-surface: #ffffff`, `--bg-sand: #efeae0`, `--bg-sand-hover: #e6dfd2`
-  - Typography: `--text-ink: #181a1f`, `--text-slate: #5b606a`, `--text-muted: #767b84`
-  - Accents & status: `--accent-terracotta: #c45531` (`--accent-terracotta-hover: #a94322`, `--accent-terracotta-tint: #f9ece7`), `--status-sage: #246a55`, `--status-amber: #b06a14`
+- **Color palette (`src/app/globals.css`):** cool canvas, blue `--accent`, and one colour per traveller (`--arc-a` blue, `--arc-b` pink, `--arc-c`, `--arc-d`) with `--meet` for the meeting city. No orange. `rose` and `sky` themes override these tokens.
 - **Fonts (`next/font/google`):**
-  - Display headings: `--font-fraunces`
+  - Display headings: `--font-bricolage`
   - UI body: `--font-jakarta`
   - Numeric prices/codes (`tabular-nums`): `--font-jetbrains`
 
@@ -82,6 +79,8 @@ Before pushing any changes:
 - `src/app/layout.tsx`, `src/app/page.tsx`, `src/app/globals.css`, `src/app/icon.svg`
 - `src/components/PlannerClient.tsx` / `PlannerClient.module.css`
 - `src/components/Header.tsx` / `Header.module.css` (single-line mobile polish under `420px`)
+- `src/components/MeetingMapHero.tsx` (animated first screen; layout maths in `src/lib/meetingMap.ts`, outline in `src/data/europeMap.ts`)
+- `src/components/SearchSummary.tsx` (one-line search that expands to `SearchBar`)
 - `src/components/SearchBar.tsx` / `SearchBar.module.css`
 - `src/components/WeekendPriceMatrix.tsx` / `WeekendPriceMatrix.module.css` (expandable multi-city heatmap & embedded single-city drawer calendar)
 - `src/components/AirportSelect.tsx` / `AirportSelect.module.css`
@@ -115,6 +114,8 @@ Before pushing any changes:
 ---
 
 ## 6. Prioritized Roadmap & Future Tasks
+
+Current priorities live in [`docs/roadmap.md`](docs/roadmap.md). The list below is history.
 
 ### P0 — Verify Live Vercel Deployment & Polish Quick Wins (✅ Completed in V1.2)
 1. ✅ **Verify Vercel Deployment via Vercel MCP:** Inspected deployment status, production URL (`https://long-distance-trip-planner.vercel.app`), build logs, zero runtime errors, and `lhr1` region execution.

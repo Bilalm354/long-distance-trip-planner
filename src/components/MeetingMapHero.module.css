@@ -1,0 +1,372 @@
+.hero {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  grid-template-areas:
+    "copy map"
+    "result map";
+  grid-template-rows: auto 1fr;
+  column-gap: 8px;
+  overflow: hidden;
+  border-radius: 28px;
+  background: var(--hero-sea);
+}
+
+.tone0 {
+  --tone: var(--arc-a);
+}
+.tone1 {
+  --tone: var(--arc-b);
+}
+.tone2 {
+  --tone: var(--arc-c);
+}
+.tone3 {
+  --tone: var(--arc-d);
+}
+
+.copy {
+  grid-area: copy;
+  position: relative;
+  z-index: 1;
+  padding: 44px 0 0 40px;
+}
+
+.headline {
+  font-size: clamp(2.2rem, 4vw, 3.15rem);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.04em;
+}
+
+.lede {
+  margin-top: 16px;
+  max-width: 34ch;
+  font-size: 1.05rem;
+  color: var(--text-slate);
+}
+
+/* Map */
+.map {
+  grid-area: map;
+  position: relative;
+  align-self: center;
+  aspect-ratio: 5 / 4;
+}
+
+.canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.camera {
+  transform-origin: 0 0;
+  transition: transform 900ms cubic-bezier(0.22, 0.8, 0.24, 1);
+}
+
+.land {
+  fill: var(--map-land);
+  stroke: var(--map-coast);
+  stroke-width: 1.2;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.landShadow {
+  fill: var(--map-coast);
+  opacity: 0.45;
+  transform: translate(5px, 7px);
+}
+
+.borders {
+  fill: none;
+  stroke: var(--map-coast);
+  stroke-width: 1;
+  stroke-dasharray: 2 4;
+  vector-effect: non-scaling-stroke;
+}
+
+.route {
+  fill: none;
+  stroke: var(--tone);
+  stroke-width: 4.5;
+  stroke-linecap: round;
+  stroke-dasharray: 1;
+  animation: draw 1300ms 350ms cubic-bezier(0.45, 0, 0.2, 1) backwards;
+}
+
+.home {
+  fill: #ffffff;
+  stroke: var(--tone);
+  stroke-width: 5;
+}
+
+.plane {
+  offset-rotate: auto;
+  offset-distance: 58%;
+  animation: fly 1500ms 350ms cubic-bezier(0.3, 0, 0.2, 1) backwards;
+}
+
+.planeDisc {
+  fill: var(--tone);
+  stroke: #ffffff;
+  stroke-width: 3;
+}
+
+.planeShape {
+  fill: #ffffff;
+}
+
+.meeting {
+  fill: var(--meet);
+  stroke: #ffffff;
+  stroke-width: 4;
+}
+
+.pulse {
+  fill: var(--meet);
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: pulse 1400ms 1500ms ease-out 2;
+}
+
+.label {
+  position: absolute;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  transform: translate(-50%, 14px);
+  padding: 4px 10px 5px;
+  border-radius: 10px;
+  background: var(--bg-surface);
+  color: var(--text-ink);
+  font-size: 0.8rem;
+  line-height: 1.3;
+  white-space: nowrap;
+  box-shadow: var(--shadow-md);
+  animation: appear 350ms 250ms ease-out backwards;
+}
+
+.label strong {
+  color: var(--tone);
+}
+
+.labelAbove {
+  transform: translate(-50%, calc(-100% - 14px));
+}
+
+.cityLabel {
+  transform: translate(-50%, 17px);
+  background: var(--meet);
+  color: #ffffff;
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+  font-weight: 700;
+  padding: 5px 13px 6px;
+}
+
+/* Result */
+.result {
+  grid-area: result;
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 14px;
+  min-width: 0;
+  padding: 28px 0 36px 40px;
+}
+
+.cities {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.city {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 0 14px;
+  border: 1.5px solid var(--border-strong);
+  border-radius: var(--radius-pill);
+  background: var(--bg-surface);
+  color: var(--text-ink);
+  font-size: 0.875rem;
+  font-weight: 600;
+  white-space: nowrap;
+  transition: background-color 140ms ease, color 140ms ease;
+}
+
+.city span {
+  color: var(--text-slate);
+  font-size: 0.8rem;
+}
+
+.city:hover {
+  border-color: var(--meet);
+}
+
+.city[aria-pressed="true"] {
+  border-color: var(--meet);
+  background: var(--meet);
+  color: #ffffff;
+}
+
+.city[aria-pressed="true"] span {
+  color: #ffffff;
+}
+
+.ticket {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 14px;
+  padding: 18px 20px;
+  border-radius: 18px;
+  background: var(--bg-surface);
+  box-shadow: var(--shadow-md);
+}
+
+.ticketDates,
+.ticketNote {
+  font-size: 0.875rem;
+  color: var(--text-slate);
+}
+
+.ticketPrice {
+  font-family: var(--font-display);
+  font-size: 2.3rem;
+  font-weight: 800;
+  line-height: 1.15;
+  letter-spacing: 0;
+}
+
+.ticketPrice span {
+  margin-left: 8px;
+  font-family: var(--font-sans);
+  font-size: 0.875rem;
+  font-weight: 500;
+  letter-spacing: 0;
+  color: var(--text-slate);
+}
+
+.planBtn {
+  min-height: 46px;
+  border-radius: var(--radius-pill);
+  padding-inline: 18px;
+  white-space: nowrap;
+}
+
+@keyframes draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+
+@keyframes fly {
+  from {
+    offset-distance: 0%;
+  }
+}
+
+@keyframes pulse {
+  0% {
+    opacity: 0.45;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(4);
+  }
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (max-width: 860px) {
+  .hero {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "copy" "map" "result";
+    grid-template-rows: none;
+    border-radius: 22px;
+  }
+
+  .copy {
+    padding: 24px 20px 0;
+  }
+
+  /* Calm the map behind the words, but never over the name tags. */
+  .copy {
+    background: var(--hero-fade);
+  }
+
+  .map::before {
+    content: "";
+    position: absolute;
+    inset: 0 0 auto;
+    height: 48px;
+    z-index: 1;
+    background: linear-gradient(var(--hero-fade), transparent);
+  }
+
+  .lede {
+    margin-top: 10px;
+    font-size: 0.975rem;
+  }
+
+  .result {
+    padding: 0 12px 12px;
+  }
+
+  .cities {
+    flex-wrap: nowrap;
+    margin-inline: -12px;
+    padding: 2px 12px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .planBtn {
+    width: 100%;
+  }
+
+  .label {
+    font-size: 0.74rem;
+    transform: translate(-50%, 9px);
+  }
+
+  .labelAbove {
+    transform: translate(-50%, calc(-100% - 9px));
+  }
+
+  .cityLabel {
+    font-size: 0.95rem;
+    transform: translate(-50%, 11px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .camera {
+    transition: none;
+  }
+
+  .route,
+  .plane,
+  .pulse,
+  .label {
+    animation: none;
+  }
+}

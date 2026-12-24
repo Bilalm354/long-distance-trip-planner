@@ -1,21 +1,21 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 600" role="img" aria-label="Dublin River Liffey and Ha'penny Bridge at warm dusk">
   <defs>
     <linearGradient id="dubSky" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%" stop-color="#3E5469"/>
-      <stop offset="52%" stop-color="#D1885E"/>
-      <stop offset="100%" stop-color="#F6CE95"/>
+      <stop offset="0%" stop-color="#2844A9"/>
+      <stop offset="52%" stop-color="#EC659D"/>
+      <stop offset="100%" stop-color="#FFBCD8"/>
     </linearGradient>
     <linearGradient id="liffey" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%" stop-color="#5E707C"/>
-      <stop offset="55%" stop-color="#33434E"/>
-      <stop offset="100%" stop-color="#1E2830"/>
+      <stop offset="0%" stop-color="#4664C8"/>
+      <stop offset="55%" stop-color="#233A93"/>
+      <stop offset="100%" stop-color="#1B2B72"/>
     </linearGradient>
   </defs>
 
   <!-- Dusk Sky -->
   <rect width="900" height="600" fill="url(#dubSky)"/>
-  <circle cx="450" cy="285" r="95" fill="#FFE8BC" opacity="0.35"/>
-  <circle cx="450" cy="292" r="38" fill="#FFF3D6" opacity="0.8"/>
+  <circle cx="450" cy="285" r="95" fill="#FFD8E9" opacity="0.35"/>
+  <circle cx="450" cy="292" r="38" fill="#FFE4F0" opacity="0.8"/>
 
   <!-- River Liffey -->
   <rect y="395" width="900" height="205" fill="url(#liffey)"/>
@@ -23,25 +23,25 @@
   <!-- Georgian Brick Townhouses (North & South Quays) -->
   <g>
     <!-- Left Georgian terrace -->
-    <rect x="0" y="252" width="84" height="143" fill="#7D3E2D"/>
-    <rect x="84" y="268" width="76" height="127" fill="#944B34"/>
-    <rect x="160" y="256" width="82" height="139" fill="#6F3728"/>
-    <rect x="242" y="274" width="68" height="121" fill="#A65539"/>
+    <rect x="0" y="252" width="84" height="143" fill="#642F84"/>
+    <rect x="84" y="268" width="76" height="127" fill="#893381"/>
+    <rect x="160" y="256" width="82" height="139" fill="#4E2D85"/>
+    <rect x="242" y="274" width="68" height="121" fill="#A5367F"/>
 
     <!-- Custom House / Dome silhouette in distance -->
-    <rect x="332" y="308" width="110" height="87" fill="#5A4B4B" opacity="0.72"/>
-    <path d="M366,308 Q387,264 408,308 Z" fill="#2A4D46" opacity="0.8"/>
-    <rect x="385" y="258" width="4" height="20" fill="#2A4D46" opacity="0.8"/>
+    <rect x="332" y="308" width="110" height="87" fill="#653083" opacity="0.72"/>
+    <path d="M366,308 Q387,264 408,308 Z" fill="#243B96" opacity="0.8"/>
+    <rect x="385" y="258" width="4" height="20" fill="#243B96" opacity="0.8"/>
 
     <!-- Right Georgian terrace -->
-    <rect x="595" y="264" width="76" height="131" fill="#8B432F"/>
-    <rect x="671" y="250" width="86" height="145" fill="#693426"/>
-    <rect x="757" y="268" width="72" height="127" fill="#9D4E35"/>
-    <rect x="829" y="246" width="71" height="149" fill="#5D3025"/>
+    <rect x="595" y="264" width="76" height="131" fill="#753182"/>
+    <rect x="671" y="250" width="86" height="145" fill="#452D86"/>
+    <rect x="757" y="268" width="72" height="127" fill="#943480"/>
+    <rect x="829" y="246" width="71" height="149" fill="#3D2B83"/>
   </g>
 
   <!-- Warm Georgian Windows -->
-  <g fill="#FFE19E" opacity="0.84">
+  <g fill="#FFCFE3" opacity="0.84">
     <rect x="20" y="274" width="12" height="22" rx="1"/>
     <rect x="48" y="274" width="12" height="22" rx="1"/>
     <rect x="20" y="314" width="12" height="24" rx="1"/>
@@ -66,18 +66,18 @@
   </g>
 
   <!-- Quay stone walls -->
-  <rect x="0" y="388" width="310" height="12" fill="#2A2829"/>
-  <rect x="590" y="388" width="310" height="12" fill="#2A2829"/>
+  <rect x="0" y="388" width="310" height="12" fill="#312570"/>
+  <rect x="590" y="388" width="310" height="12" fill="#312570"/>
 
   <!-- Iconic Ha'penny Bridge -->
   <g>
     <!-- Cast-iron arch -->
-    <path d="M235,392 Q450,295 665,392" fill="none" stroke="#F4EFE4" stroke-width="11"/>
-    <path d="M240,398 Q450,312 660,398" fill="none" stroke="#D8D2C5" stroke-width="5"/>
+    <path d="M235,392 Q450,295 665,392" fill="none" stroke="#FFDFED" stroke-width="11"/>
+    <path d="M240,398 Q450,312 660,398" fill="none" stroke="#FFBBD7" stroke-width="5"/>
     <!-- Top curved parapet rail -->
-    <path d="M242,374 Q450,280 658,374" fill="none" stroke="#F7F4EE" stroke-width="4"/>
+    <path d="M242,374 Q450,280 658,374" fill="none" stroke="#FFE5F1" stroke-width="4"/>
     <!-- Vertical iron balusters -->
-    <g stroke="#EAE4D8" stroke-width="2.5">
+    <g stroke="#FFD2E5" stroke-width="2.5">
       <line x1="295" y1="358" x2="295" y2="375"/>
       <line x1="335" y1="342" x2="335" y2="361"/>
       <line x1="375" y1="329" x2="375" y2="349"/>
@@ -89,14 +89,14 @@
       <line x1="605" y1="358" x2="605" y2="375"/>
     </g>
     <!-- Center bridge streetlamp -->
-    <line x1="450" y1="296" x2="450" y2="328" stroke="#22252A" stroke-width="4"/>
-    <circle cx="450" cy="292" r="8" fill="#FFF2B8"/>
-    <circle cx="450" cy="292" r="18" fill="#FFE08C" opacity="0.4"/>
+    <line x1="450" y1="296" x2="450" y2="328" stroke="#1B2A70" stroke-width="4"/>
+    <circle cx="450" cy="292" r="8" fill="#FFDFED"/>
+    <circle cx="450" cy="292" r="18" fill="#FFCCE1" opacity="0.4"/>
   </g>
 
   <!-- River bridge reflection -->
-  <path d="M250,418 Q450,492 650,418" fill="none" stroke="#E8DFCE" stroke-width="5" opacity="0.28"/>
-  <g fill="#FFE49E" opacity="0.34">
+  <path d="M250,418 Q450,492 650,418" fill="none" stroke="#FFCCE1" stroke-width="5" opacity="0.28"/>
+  <g fill="#FFD1E4" opacity="0.34">
     <rect x="430" y="438" width="40" height="4" rx="2"/>
     <rect x="415" y="458" width="70" height="4" rx="2"/>
     <rect x="435" y="482" width="30" height="4" rx="2"/>
