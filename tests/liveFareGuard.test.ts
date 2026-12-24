@@ -6,6 +6,8 @@ import {
   isBookableWindow,
   isKnownDestinationAirport,
   isKnownOrigin,
+  isRateLimited,
+  RATE_LIMIT_PER_WINDOW,
 } from "@/lib/liveFareGuard";
 
 const TODAY = "2027-01-10";
@@ -51,5 +53,16 @@ describe("live fare guard", () => {
 
   it("allows spending after the monthly allowance resets mid-day", () => {
     expect(checkLiveBudget(quota(250), 3, 4)).toBeNull();
+  });
+
+  it("limits each visitor separately and recovers after a minute", () => {
+    const from = (ip: string) =>
+      new Request("https://x.test", { headers: { "x-forwarded-for": ip } });
+    for (let i = 0; i < RATE_LIMIT_PER_WINDOW; i++) {
+      expect(isRateLimited(from("1.1.1.1"), 1000)).toBe(false);
+    }
+    expect(isRateLimited(from("1.1.1.1"), 1000)).toBe(true);
+    expect(isRateLimited(from("2.2.2.2"), 1000)).toBe(false);
+    expect(isRateLimited(from("1.1.1.1"), 61000)).toBe(false);
   });
 });

@@ -4,6 +4,7 @@ import {
   checkLiveBudget,
   isBookableMonth,
   isKnownOrigin,
+  isRateLimited,
   MAX_TRAVELERS,
 } from "@/lib/liveFareGuard";
 import {
@@ -21,6 +22,13 @@ import type { TravelerInput } from "@/lib/types";
 
 export async function POST(request: Request) {
   try {
+    if (isRateLimited(request)) {
+      return NextResponse.json(
+        { error: "Too many live checks at once. Try again in a minute." },
+        { status: 429, headers: { "Retry-After": "60" } }
+      );
+    }
+
     if (!serpApiProvider.isConfigured()) {
       return NextResponse.json(
         {

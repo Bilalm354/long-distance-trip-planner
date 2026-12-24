@@ -95,3 +95,30 @@ export function checkLiveBudget(
   }
   return null;
 }
+
+const RATE_WINDOW_MS = 60_000;
+export const RATE_LIMIT_PER_WINDOW = 10;
+const recentByClient = new Map<string, number[]>();
+
+/**
+ * Best-effort limit per visitor. It lives in one server instance's memory, so
+ * the daily budget above remains the real ceiling.
+ */
+export function isRateLimited(
+  request: Request,
+  nowMs: number = Date.now()
+): boolean {
+  const client =
+    request.headers.get("x-forwarded-for")?.split(",")[0].trim() || "unknown";
+  for (const [key, times] of recentByClient) {
+    if (nowMs - times[times.length - 1] >= RATE_WINDOW_MS) {
+      recentByClient.delete(key);
+    }
+  }
+  const recent = (recentByClient.get(client) ?? []).filter(
+    (t) => nowMs - t < RATE_WINDOW_MS
+  );
+  if (recent.length >= RATE_LIMIT_PER_WINDOW) return true;
+  recentByClient.set(client, [...recent, nowMs]);
+  return false;
+}
