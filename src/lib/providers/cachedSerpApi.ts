@@ -90,6 +90,30 @@ async function fetchCachedQuotaRemote(): Promise<SerpApiQuotaInfo | null> {
   return serpApiProvider.fetchAccountQuota();
 }
 
+/**
+ * Balance the first time anyone asks on a given UTC day. Comparing it with the
+ * current balance gives a site-wide daily spend without needing a database.
+ */
+async function fetchDayStartBalanceRemote(dayIso: string): Promise<number> {
+  "use cache: remote";
+  cacheLife({ stale: 3600, revalidate: 172800, expire: 259200 });
+  cacheTag(`serpapi-day-start-${dayIso}`);
+
+  const quota = await serpApiProvider.fetchAccountQuota();
+  if (!quota) throw new Error("SERPAPI_QUOTA_UNAVAILABLE");
+  return quota.left;
+}
+
+export async function getSerpApiDayStartBalance(
+  dayIso: string
+): Promise<number | null> {
+  try {
+    return await fetchDayStartBalanceRemote(dayIso);
+  } catch {
+    return null;
+  }
+}
+
 export async function getCachedSerpApiOffer(
   origin: string,
   destination: string,

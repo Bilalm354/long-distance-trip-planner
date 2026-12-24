@@ -1,12 +1,21 @@
 import { NextResponse } from "next/server";
 import { DESTINATIONS } from "@/data/destinations";
 import {
+  checkLiveBudget,
+  isBookableMonth,
+  isKnownOrigin,
+  MAX_TRAVELERS,
+} from "@/lib/liveFareGuard";
+import {
   getCalendarDateRangeForMonth,
   getHomeBaseCodes,
   resolveTravelerDestAirport,
   type LiveCalendarTravelerResult,
 } from "@/lib/priceMatrix";
-import { getCachedSerpApiCalendar } from "@/lib/providers/cachedSerpApi";
+import {
+  getCachedSerpApiCalendar,
+  getSerpApiDayStartBalance,
+} from "@/lib/providers/cachedSerpApi";
 import { serpApiProvider } from "@/lib/providers/serpApiAdapter";
 import type { TravelerInput } from "@/lib/types";
 
@@ -28,16 +37,18 @@ export async function POST(request: Request) {
       nights?: number;
       directOnly?: boolean;
       travelers?: TravelerInput[];
-      referenceIso?: string;
     } | null;
 
+    const todayIso = new Date().toISOString().slice(0, 10);
     if (
       !body ||
       !body.slug ||
       !body.monthIso ||
-      !/^\d{4}-\d{2}$/.test(body.monthIso) ||
+      !isBookableMonth(body.monthIso, todayIso) ||
       !Array.isArray(body.travelers) ||
-      body.travelers.length === 0
+      body.travelers.length === 0 ||
+      body.travelers.length > MAX_TRAVELERS ||
+      !body.travelers.every((t) => isKnownOrigin(t?.airportCode))
     ) {
       return NextResponse.json(
         { error: "Invalid price matrix request payload" },
@@ -58,26 +69,9 @@ export async function POST(request: Request) {
       Math.min(7, Math.round(Number(body.nights) || 3))
     );
     const directOnly = body.directOnly !== false;
-    const referenceIso =
-      body.referenceIso && /^\d{4}-\d{2}-\d{2}$/.test(body.referenceIso)
-        ? body.referenceIso
-        : new Date().toISOString().slice(0, 10);
-
-    const preQuota = await serpApiProvider.fetchAccountQuota();
-    if (preQuota && preQuota.left <= 0) {
-      return NextResponse.json(
-        {
-          error:
-            "SerpApi monthly credit limit reached (0 left). Showing verified seasonal estimates.",
-          quota: preQuota,
-        },
-        { status: 429 }
-      );
-    }
-
     const { dateRangeStart, dateRangeEnd } = getCalendarDateRangeForMonth(
       body.monthIso,
-      referenceIso
+      todayIso
     );
     const homeCodes = getHomeBaseCodes(dest);
 
@@ -97,6 +91,17 @@ export async function POST(request: Request) {
       if (!uniqueRoutes.has(routeKey)) {
         uniqueRoutes.set(routeKey, { origin, destAirportCode });
       }
+    }
+
+    // Reading the balance is free; refuse before any paid search is made.
+    const dayStart = await getSerpApiDayStartBalance(todayIso);
+    const preQuota = await serpApiProvider.fetchAccountQuota();
+    const refusal = checkLiveBudget(preQuota, dayStart, uniqueRoutes.size);
+    if (refusal) {
+      return NextResponse.json(
+        { error: refusal.error, quota: preQuota },
+        { status: refusal.status }
+      );
     }
 
     const fetched = await Promise.all(
