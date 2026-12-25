@@ -30,6 +30,7 @@ import {
 } from "@/lib/liveOverlay";
 import type { LiveCalendarTravelerResult } from "@/lib/priceMatrix";
 import { searchMeetupTrips } from "@/lib/searchEngine";
+import { DEMO_TRAVELERS, isDemoTrip } from "@/lib/demoTrip";
 import {
   decodeSearchQueryFromParams,
   encodeSearchQueryToParams,
@@ -179,6 +180,9 @@ export function PlannerClient({
   const [activePairingIdOverride, setActivePairingIdOverride] = useState<
     string | undefined
   >(undefined);
+  const [queryBeforeDemo, setQueryBeforeDemo] = useState<SearchQuery | null>(
+    null
+  );
   const [boardOpen, setBoardOpen] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
@@ -306,6 +310,21 @@ export function PlannerClient({
     },
     [syncUrl, targetDrawerSlug, query.departDate]
   );
+
+  const isDemo = isDemoTrip(query.travelers);
+
+  function handleToggleDemo() {
+    if (isDemo) {
+      runSearch(queryBeforeDemo ?? initialQuery);
+    } else {
+      setQueryBeforeDemo(query);
+      runSearch({
+        ...initialQuery,
+        currency: query.currency,
+        travelers: DEMO_TRAVELERS,
+      });
+    }
+  }
 
   // Discover configured live provider + 0-credit quota on mount
   useEffect(() => {
@@ -895,6 +914,9 @@ export function PlannerClient({
           matches={response.matches}
           currency={query.currency}
           onOpenDetail={handleOpenDetail}
+          travelerCount={query.travelers.length}
+          isDemo={isDemo}
+          onToggleDemo={handleToggleDemo}
         />
 
         {/* Search & Filter Studio */}

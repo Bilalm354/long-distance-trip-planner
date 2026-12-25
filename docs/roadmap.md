@@ -8,10 +8,11 @@ Decided with the owner. Priority when choices conflict: impress a recruiter in t
 2. **Meeting map first screen.** Animated map, blue and pink theme, and the search form collapsed to one line.
 3. **CI.** GitHub Actions runs lint, typecheck, tests and build on every pull request and on `main` (`.github/workflows/ci.yml`).
 4. **Real price history.** Each live lookup is stored in Neon Postgres (`db/schema.sql`, `src/lib/fareHistory.ts`) and shown with its age ("2d ago") for 30 days. Neon because Supabase's free plan was full and pauses idle projects.
+5. **How it works page and demo trip.** `/how-it-works` runs the real ranking code for its worked example. The demo is three friends (`src/lib/demoTrip.ts`).
 
 ## Next
 
-5. **Proof for recruiters.** A "How it works" page with a GitHub link, browser tests in CI, and a "Try a demo trip" button.
+6. **Browser tests in CI.**
 
 ## Undecided
 
