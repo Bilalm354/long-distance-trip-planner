@@ -262,6 +262,7 @@
 }
 
 .legMiniLive,
+.legMiniSeen,
 .legMiniEst {
   font-size: 0.64rem;
   font-weight: 700;
@@ -279,6 +280,11 @@
 .legMiniEst {
   background-color: var(--status-amber-tint);
   color: var(--status-amber);
+}
+
+.legMiniSeen {
+  background-color: var(--accent-tint);
+  color: var(--accent);
 }
 
 .statusRow {

@@ -6,10 +6,10 @@ Decided with the owner. Priority when choices conflict: impress a recruiter in t
 
 1. **Quota guard.** Validation, a limit per visitor, and a site-wide cap of 25 live searches a day (`src/lib/liveFareGuard.ts`).
 2. **Meeting map first screen.** Animated map, blue and pink theme, and the search form collapsed to one line.
+3. **Real price history.** Each live lookup is stored in Neon Postgres (`db/schema.sql`, `src/lib/fareHistory.ts`) and shown with its age ("2d ago") for 30 days. Neon because Supabase's free plan was full and pauses idle projects.
 
 ## Next
 
-3. **Real price history.** Save every live fare to a database and show "last seen £X, 2 days ago". Needs a database choice and owner approval for the first migration.
 4. **Proof for recruiters.** A "How it works" page with a GitHub link, CI with browser tests, and a "Try a demo trip" button.
 
 ## Undecided
@@ -19,4 +19,4 @@ Decided with the owner. Priority when choices conflict: impress a recruiter in t
 ## Known gaps
 
 - The limit per visitor is held in each server instance's memory. A Vercel firewall rule would enforce it at the edge.
-- Month heatmaps are flat because estimates vary by season and weekday only. Price history fixes this.
+- Month heatmaps still use estimates until someone loads the live calendar. Stored fares could fill them in.

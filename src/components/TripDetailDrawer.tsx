@@ -808,6 +808,14 @@ function TripDetailDrawerInner({
                                     </div>
                                   )}
 
+                                  {leg.lastSeen && (
+                                    <p className={styles.seenHint}>
+                                      Real fare, last seen {leg.lastSeen.age}.
+                                      {leg.lastSeen.checks > 1 &&
+                                        ` ${leg.lastSeen.checks} checks this month: ${formatMoney(leg.lastSeen.lowGbp, currency)} to ${formatMoney(leg.lastSeen.highGbp, currency)}.`}
+                                    </p>
+                                  )}
+
                                   {noDirect && (
                                     <p className={styles.noDirectHint}>
                                       Google Flights found no live direct
@@ -825,14 +833,18 @@ function TripDetailDrawerInner({
                                         className={
                                           isLegLive
                                             ? styles.liveTag
-                                            : styles.estTag
+                                            : leg.lastSeen
+                                              ? styles.seenTag
+                                              : styles.estTag
                                         }
                                       >
                                         {isLegLive
                                           ? "Live"
-                                          : noDirect
-                                            ? "No live direct"
-                                            : "Est."}
+                                          : leg.lastSeen
+                                            ? `Seen ${leg.lastSeen.age}`
+                                            : noDirect
+                                              ? "No live direct"
+                                              : "Est."}
                                       </span>
                                     )}
                                     <span className={`${styles.legPrice} mono`}>

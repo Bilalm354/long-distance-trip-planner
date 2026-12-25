@@ -1,5 +1,7 @@
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
 import { DESTINATIONS } from "@/data/destinations";
+import type { FareCheck } from "@/lib/fareHistory";
+import { saveFareChecks } from "@/lib/fareHistoryDb";
 import {
   checkLiveBudget,
   isBookableMonth,
@@ -138,6 +140,21 @@ export async function POST(request: Request) {
         byRoute.set(routeKey, { status: "no_results", entries: [] });
       }
     }
+
+    const checks = fetched.flatMap(([routeKey, res]): FareCheck[] => {
+      if (res.status !== "live") return [];
+      const { origin, destAirportCode } = uniqueRoutes.get(routeKey)!;
+      return res.entries.map((entry) => ({
+        origin,
+        destination: destAirportCode,
+        departDate: entry.outboundDate,
+        returnDate: entry.returnDate,
+        directOnly,
+        priceGbp: entry.priceGbp,
+        checkedAtIso: res.checkedAtIso,
+      }));
+    });
+    after(() => saveFareChecks(checks));
 
     const postQuota = await serpApiProvider.fetchAccountQuota();
 

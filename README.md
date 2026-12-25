@@ -6,7 +6,7 @@ A trip planner for couples and friends who live in different countries. Instead 
 
 It started as a tool for a real trip between East Midlands (EMA) and Riga (RIX), which are the default airports. It works for 2–4 travellers from 37 UK, Baltic and European airports.
 
-Next.js 16 (App Router, Cache Components) · React 19 · TypeScript · CSS Modules · SerpApi (Google Flights) · Vercel Runtime Cache · Vitest
+Next.js 16 (App Router, Cache Components) · React 19 · TypeScript · CSS Modules · SerpApi (Google Flights) · Vercel Runtime Cache · Neon Postgres · Vitest
 
 ## What it does
 
@@ -16,6 +16,7 @@ Next.js 16 (App Router, Cache Components) · React 19 · TypeScript · CSS Modul
 - **Visit home in either direction.** Compare flying straight to one person's home airport with meeting in a third city.
 - **Arrival sync and traps.** A timeline of when each person lands, and warnings when a city has two airports (for example Rome CIA vs FCO).
 - **Live fares on demand.** Per-leg Google Flights prices (Ryanair, Jet2, easyJet, airBaltic and others) with `Live`, `Est.` or `No direct` badges and price-insight tags.
+- **Fare history.** Every live lookup is saved to Postgres, so later visitors see real prices with their age ("2d ago") instead of estimates.
 - **Booking deep links** to airlines, Google Flights, Skyscanner, Booking.com, Google Hotels, TheFork and Google Maps, pre-filled with the trip.
 - **Share and settle up.** Share links that open on a city (`?dest=prague`), a WhatsApp summary, a Trip Board shortlist, and a 50/50 cost split from what each person actually paid.
 

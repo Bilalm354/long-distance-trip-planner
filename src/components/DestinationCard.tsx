@@ -41,6 +41,7 @@ function formatDuration(mins: number): string {
   if (mins === 0) return "Local";
   const h = Math.floor(mins / 60);
   const m = mins % 60;
+  if (h === 0) return `${m}m`;
   return `${h}h ${String(m).padStart(2, "0")}m`;
 }
 
@@ -206,18 +207,29 @@ export function DestinationCard({
                         {leg.originCode} → {leg.destAirportCode}
                       </span>{" "}
                       ·{" "}
-                      {isLegLive
+                      {isLegLive || leg.lastSeen?.hasTimes
                         ? formatDuration(leg.durationMins)
                         : `~${formatDuration(leg.durationMins)}`}{" "}
-                      · {isLegLive ? "lands" : "est."}{" "}
+                      · {isLegLive ? "lands " : leg.lastSeen?.hasTimes ? "" : "est. "}
                       <span className="mono">{leg.arriveLocal}</span>
                     </span>
                     <span
+                      title={leg.lastSeen ? "Real fare from an earlier check" : undefined}
                       className={
-                        isLegLive ? styles.legMiniLive : styles.legMiniEst
+                        isLegLive
+                          ? styles.legMiniLive
+                          : leg.lastSeen
+                            ? styles.legMiniSeen
+                            : styles.legMiniEst
                       }
                     >
-                      {isLegLive ? "Live" : noDirect ? "No direct" : "Est."}
+                      {isLegLive
+                        ? "Live"
+                        : leg.lastSeen
+                          ? leg.lastSeen.age
+                          : noDirect
+                            ? "No direct"
+                            : "Est."}
                     </span>
                   </div>
                 )}
@@ -234,7 +246,7 @@ export function DestinationCard({
               <span>
                 {bestPairing.arrivalGapMinutes === 0
                   ? `Same airport (${bestPairing.arrivalAirports[0]})`
-                  : `Land ${bestPairing.arrivalGapMinutes}m apart · ${bestPairing.arrivalAirports[0]}`}
+                  : `Land ${formatDuration(bestPairing.arrivalGapMinutes)} apart · ${bestPairing.arrivalAirports[0]}`}
               </span>
             </span>
           ) : (
@@ -242,7 +254,7 @@ export function DestinationCard({
               <AlertTriangle size={14} />
               <span>
                 Split airports ({bestPairing.arrivalAirports.join(" & ")}) ·{" "}
-                {bestPairing.arrivalGapMinutes}m gap
+                {formatDuration(bestPairing.arrivalGapMinutes)} gap
               </span>
             </span>
           )}
