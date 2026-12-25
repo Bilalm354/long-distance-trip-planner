@@ -22,6 +22,13 @@ export const metadata: Metadata = {
   title: "How TwoWay works",
   description:
     "How TwoWay ranks meeting cities, checks live fares on a free budget, and what it still gets wrong.",
+  openGraph: {
+    title: "How TwoWay picks a city",
+    description: "The ranking, the live fares and the trade-offs, explained.",
+    type: "website",
+    siteName: "TwoWay",
+    images: [{ url: "/api/og", width: 1200, height: 630 }],
+  },
 };
 
 async function getDemoMatches() {

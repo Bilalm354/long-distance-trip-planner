@@ -9,10 +9,8 @@ Decided with the owner. Priority when choices conflict: impress a recruiter in t
 3. **CI.** GitHub Actions runs lint, typecheck, tests and build on every pull request and on `main` (`.github/workflows/ci.yml`).
 4. **Real price history.** Every live fare is saved to a free Neon Postgres (route, dates, price and time only). Legs show "last seen £X, 2 days ago", and the month heatmap uses saved fares where they exist, with estimates dashed and marked `~`. Neon because Supabase's free plan was full.
 5. **How it works page and demo trip.** `/how-it-works` runs the real ranking code for its worked example. The demo is three friends (`src/lib/demoTrip.ts`).
-
-## Next
-
-6. **Browser tests in CI.**
+6. **Share previews.** Trip links show their city, price and map in chat apps (`src/lib/sharePreview.ts`, `/api/og`).
+7. **Browser tests in CI.** Playwright on phone and desktop sizes against a production build (`e2e/`).
 
 ## Undecided
 
