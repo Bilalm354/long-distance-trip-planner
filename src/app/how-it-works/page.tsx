@@ -174,7 +174,9 @@ export default async function HowItWorksPage() {
                 <p>
                   The route, dates and price are saved to Postgres, with nothing
                   about you. Later visitors see when each fare was last seen, and
-                  the month heatmap uses it instead of an estimate.
+                  the month heatmap uses it instead of an estimate. Once a week
+                  the demo trip&apos;s top city is checked too, for three
+                  searches.
                 </p>
                 <SourceLink path="src/lib/fareHistory.ts" />
               </li>

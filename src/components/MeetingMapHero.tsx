@@ -11,8 +11,9 @@ import {
   VIEW_W,
   type Point,
 } from "@/lib/meetingMap";
+import { formatSeenAgo, getSavedTripTotal } from "@/lib/savedFares";
 import { formatDisplayDate } from "@/lib/searchEngine";
-import type { Currency, DestinationMatch } from "@/lib/types";
+import type { Currency, DestinationMatch, SavedFareMap } from "@/lib/types";
 import styles from "./MeetingMapHero.module.css";
 
 interface MeetingMapHeroProps {
@@ -22,6 +23,9 @@ interface MeetingMapHeroProps {
   travelerCount: number;
   isDemo: boolean;
   onToggleDemo: () => void;
+  directOnly: boolean;
+  savedFares: SavedFareMap;
+  savedFaresNowMs: number;
 }
 
 const HOMES: Record<number, string> = { 2: "Two", 3: "Three", 4: "Four" };
@@ -51,6 +55,9 @@ export function MeetingMapHero({
   travelerCount,
   isDemo,
   onToggleDemo,
+  directOnly,
+  savedFares,
+  savedFaresNowMs,
 }: MeetingMapHeroProps) {
   const [pickedSlug, setPickedSlug] = useState<string | null>(null);
 
@@ -62,6 +69,10 @@ export function MeetingMapHero({
   const layout = match ? buildMeetingMapLayout(match) : null;
   const flightsAreLive =
     match?.dataSource === "serpapi_live" || match?.dataSource === "duffel_live";
+  const seen =
+    match && !flightsAreLive
+      ? getSavedTripTotal(match, savedFares, directOnly, savedFaresNowMs)
+      : null;
 
   return (
     <section className={styles.hero} aria-label="Where to meet">
@@ -213,13 +224,22 @@ export function MeetingMapHero({
                 {formatDisplayDate(match.returnDate)}
               </p>
               <p className={styles.ticketPrice}>
-                {formatMoney(match.combinedTotalGbp, currency)}
+                {formatMoney(seen?.totalGbp ?? match.combinedTotalGbp, currency)}
                 <span>
-                  {flightsAreLive
-                    ? "live flights + est. hotel"
-                    : "estimated, for everyone"}
+                  {seen
+                    ? "real fares + est. hotel"
+                    : flightsAreLive
+                      ? "live flights + est. hotel"
+                      : "estimated, for everyone"}
                 </span>
               </p>
+              {seen && (
+                <p className={styles.ticketNote}>
+                  Fares seen {formatSeenAgo(seen.seenAtIso, savedFaresNowMs)}.
+                  Our estimate was{" "}
+                  {formatMoney(match.combinedTotalGbp, currency)}
+                </p>
+              )}
               <p className={styles.ticketNote}>{describeArrival(match)}</p>
             </div>
             <button
