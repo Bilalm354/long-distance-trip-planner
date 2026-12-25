@@ -88,6 +88,13 @@ export function mergeLiveOverrides(
 /** Older fares than this say little about today's price. */
 const RECENT_FARE_MS = 8 * DAY_MS;
 
+export interface SavedTripTotal {
+  totalGbp: number;
+  /** Bags included, in the order of the pairing's legs. */
+  legFaresGbp: number[];
+  seenAtIso: string;
+}
+
 /**
  * The trip's total using real saved fares, or null unless every flight has a
  * recent one. The hotel stays an estimate.
@@ -97,12 +104,16 @@ export function getSavedTripTotal(
   fares: SavedFareMap,
   directOnly: boolean,
   nowMs: number
-): { totalGbp: number; seenAtIso: string } | null {
+): SavedTripTotal | null {
   let totalGbp =
     match.combinedTotalGbp - match.bestPairing.combinedFlightCostGbp;
   let seenAtIso: string | null = null;
+  const legFaresGbp: number[] = [];
   for (const leg of match.bestPairing.legs) {
-    if (leg.isHomeBaseZeroFlight) continue;
+    if (leg.isHomeBaseZeroFlight) {
+      legFaresGbp.push(0);
+      continue;
+    }
     const saved =
       fares[
         makeLiveLegKey(
@@ -116,11 +127,13 @@ export function getSavedTripTotal(
     if (!saved || nowMs - Date.parse(saved.seenAtIso) > RECENT_FARE_MS) {
       return null;
     }
-    totalGbp += saved.priceGbp + leg.baggageFeeGbp;
+    const fareGbp = saved.priceGbp + leg.baggageFeeGbp;
+    legFaresGbp.push(fareGbp);
+    totalGbp += fareGbp;
     // Quote the oldest check, so the label never flatters the price.
     if (!seenAtIso || Date.parse(saved.seenAtIso) < Date.parse(seenAtIso)) {
       seenAtIso = saved.seenAtIso;
     }
   }
-  return seenAtIso ? { totalGbp, seenAtIso } : null;
+  return seenAtIso ? { totalGbp, legFaresGbp, seenAtIso } : null;
 }

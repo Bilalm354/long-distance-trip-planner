@@ -67,12 +67,13 @@ export function MeetingMapHero({
   const match =
     cities.find((m) => m.destination.slug === pickedSlug) ?? cities[0];
   const layout = match ? buildMeetingMapLayout(match) : null;
-  const flightsAreLive =
-    match?.dataSource === "serpapi_live" || match?.dataSource === "duffel_live";
-  const seen =
-    match && !flightsAreLive
-      ? getSavedTripTotal(match, savedFares, directOnly, savedFaresNowMs)
-      : null;
+  const isLive = (m: DestinationMatch) =>
+    m.dataSource === "serpapi_live" || m.dataSource === "duffel_live";
+  const seenTotal = (m: DestinationMatch) =>
+    isLive(m)
+      ? null
+      : getSavedTripTotal(m, savedFares, directOnly, savedFaresNowMs);
+  const seen = match ? seenTotal(match) : null;
 
   return (
     <section className={styles.hero} aria-label="Where to meet">
@@ -183,7 +184,11 @@ export function MeetingMapHero({
                   >
                     <strong>{route.travelerName || route.originCode}</strong>
                     <span className="mono">
-                      {route.originCode} {formatMoney(route.fareGbp, currency)}
+                      {route.originCode}{" "}
+                      {formatMoney(
+                        seen?.legFaresGbp[i] ?? route.fareGbp,
+                        currency
+                      )}
                     </span>
                   </span>
                 )
@@ -211,7 +216,10 @@ export function MeetingMapHero({
               >
                 {m.destination.city}
                 <span className="mono">
-                  {formatMoney(m.combinedTotalGbp, currency)}
+                  {formatMoney(
+                    seenTotal(m)?.totalGbp ?? m.combinedTotalGbp,
+                    currency
+                  )}
                 </span>
               </button>
             ))}
@@ -228,7 +236,7 @@ export function MeetingMapHero({
                 <span>
                   {seen
                     ? "real fares + est. hotel"
-                    : flightsAreLive
+                    : isLive(match)
                       ? "live flights + est. hotel"
                       : "estimated, for everyone"}
                 </span>

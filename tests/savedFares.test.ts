@@ -163,6 +163,7 @@ describe("trip total from saved fares", () => {
     const bags = legs.reduce((sum, l) => sum + l.baggageFeeGbp, 0);
     expect(getSavedTripTotal(match, fares([recent, older]), true, NOW)).toEqual({
       totalGbp: hotel + bags + 200,
+      legFaresGbp: legs.map((l) => 100 + l.baggageFeeGbp),
       seenAtIso: older,
     });
   });
