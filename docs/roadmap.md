@@ -12,13 +12,15 @@ Decided with the owner. Priority when choices conflict: impress a recruiter in t
 6. **Share previews.** Trip links show their city, price and map in chat apps (`src/lib/sharePreview.ts`, `/api/og`).
 7. **Browser tests in CI.** Playwright on phone and desktop sizes against a production build (`e2e/`).
 8. **Weekly demo fares.** A Vercel schedule checks the demo trip's top city every Thursday, when its dates move on, for 3 searches (`/api/cron/demo-fares`). The map shows the real total when every flight has a fare seen in the last 8 days.
+9. **Trip vote.** "Vote together" makes one link where each traveller likes cities. When everyone likes the same one, every screen says so and the map flies there. Pages check for new votes every 4 seconds while in view and stop after 10 idle minutes, so an open tab can't keep the free database awake. At most 200 new rooms a day, each deleted after 90 days (`src/lib/tripRooms.ts`).
 
 ## Undecided
 
-- Shared trip room, fairness score, or next visit countdown. Step 4 has shipped, so this is ready to decide.
+- Fairness score, or next visit countdown.
 
 ## Known gaps
 
+- Anyone with a vote link can vote as any traveller. That is fine between friends, and proper identity would need accounts.
 - The limit per visitor is held in each server instance's memory. A Vercel firewall rule would enforce it at the edge.
 - Month heatmaps stay flat for routes nobody has checked live yet, because estimates vary by season and weekday only. They fill in as fares are saved.
 - Fares from the unused Duffel provider are not saved.

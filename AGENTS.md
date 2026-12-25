@@ -18,10 +18,10 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
 
 ## Database
 
-Price history lives in a free-tier Neon Postgres (`DATABASE_URL`), one table: `fare_observations`.
+Price history lives in a free-tier Neon Postgres (`DATABASE_URL`): `fare_observations`, plus `trip_rooms` and `room_votes` for shared votes.
 
 - **Migrations run by themselves** in every Vercel build, previews included (`vercel.json` runs `scripts/migrate.mjs`). Ask the owner before pushing a new file in `db/migrations`. Never edit one that has been applied.
-- Never store personal data: a route, dates, price and time only.
+- Never store personal data. Fares are a route, dates, price and time. Votes are a random room code, a traveller's position (0 to 3) and a city: names and the trip itself stay in the link.
 - Free tier only. Ask before anything that costs money.
 - Reading saved fares must never call SerpApi.
 

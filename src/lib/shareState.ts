@@ -22,7 +22,8 @@ import type {
 
 export function encodeSearchQueryToParams(
   query: SearchQuery,
-  selectedDestSlug?: string | null
+  selectedDestSlug?: string | null,
+  roomId?: string | null
 ): string {
   const params = new URLSearchParams();
   const travelerStr = query.travelers
@@ -50,6 +51,7 @@ export function encodeSearchQueryToParams(
   params.set("sort", query.sortBy);
   params.set("curr", query.currency);
   if (selectedDestSlug) params.set("dest", selectedDestSlug);
+  if (roomId) params.set("room", roomId);
 
   return params.toString();
 }

@@ -26,6 +26,8 @@ interface MeetingMapHeroProps {
   directOnly: boolean;
   savedFares: SavedFareMap;
   savedFaresNowMs: number;
+  /** The city everyone voted for: the map flies there. */
+  agreedSlug: string | null;
 }
 
 const HOMES: Record<number, string> = { 2: "Two", 3: "Three", 4: "Four" };
@@ -58,14 +60,23 @@ export function MeetingMapHero({
   directOnly,
   savedFares,
   savedFaresNowMs,
+  agreedSlug,
 }: MeetingMapHeroProps) {
-  const [pickedSlug, setPickedSlug] = useState<string | null>(null);
+  const [picked, setPicked] = useState<{
+    slug: string;
+    agreedSlug: string | null;
+  } | null>(null);
+  // A new agreement takes over from whatever was picked before it.
+  const shownSlug =
+    picked && picked.agreedSlug === agreedSlug ? picked.slug : agreedSlug;
 
   // Meeting somewhere new is the point; staying at home is the fallback.
   const away = matches.filter((m) => !m.destination.homeVisitAirportCode);
   const cities = (away.length > 0 ? away : matches).slice(0, MAX_CITIES);
+  const agreed = matches.find((m) => m.destination.slug === agreedSlug);
+  if (agreed && !cities.includes(agreed)) cities.push(agreed);
   const match =
-    cities.find((m) => m.destination.slug === pickedSlug) ?? cities[0];
+    cities.find((m) => m.destination.slug === shownSlug) ?? cities[0];
   const layout = match ? buildMeetingMapLayout(match) : null;
   const isLive = (m: DestinationMatch) =>
     m.dataSource === "serpapi_live" || m.dataSource === "duffel_live";
@@ -212,7 +223,9 @@ export function MeetingMapHero({
                 type="button"
                 className={styles.city}
                 aria-pressed={m === match}
-                onClick={() => setPickedSlug(m.destination.slug)}
+                onClick={() => 
+                  setPicked({ slug: m.destination.slug, agreedSlug })
+                }
               >
                 {m.destination.city}
                 <span className="mono">
