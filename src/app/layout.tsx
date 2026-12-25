@@ -21,22 +21,19 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "TwoWay — Long-Distance Meetup Trip Planner",
+  metadataBase: new URL("https://long-distance-trip-planner.vercel.app"),
+  title: "TwoWay: plan a trip from two homes",
   description:
     "Compare combined flights, shared hotels, synced airport arrivals, and local food deals from two or more departure airports in one place.",
   openGraph: {
-    title: "TwoWay — Long-Distance Meetup Trip Planner",
+    title: "TwoWay: two homes, one place to meet",
     description:
-      "Rank shared destinations from two airports by combined flights + hotel, synced arrival times, and local food deals.",
+      "See which city is cheapest for everyone, flights and hotel included.",
     type: "website",
     siteName: "TwoWay",
+    images: [{ url: "/api/og", width: 1200, height: 630 }],
   },
-  twitter: {
-    card: "summary_large_image",
-    title: "TwoWay — Long-Distance Meetup Trip Planner",
-    description:
-      "Plan one trip from two airports — exact or flexible dates, synced arrivals, hotels, and food deals.",
-  },
+  twitter: { card: "summary_large_image" },
 };
 
 export default function RootLayout({

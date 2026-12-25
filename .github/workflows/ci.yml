@@ -44,3 +44,23 @@ jobs:
         env:
           TEST_DATABASE_URL: postgres://postgres:ci-only@localhost:5432/postgres
       - run: npm run build
+
+  browser:
+    name: Browser tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      NEXT_TELEMETRY_DISABLED: "1"
+    # No SERPAPI_API_KEY or DATABASE_URL: these tests run on estimates only.
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run build
+      - run: npm run test:e2e

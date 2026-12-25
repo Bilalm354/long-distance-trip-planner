@@ -20,7 +20,7 @@ Next.js 16 (App Router, Cache Components) · React 19 · TypeScript · CSS Modul
 - **Live fares on demand.** Per-leg Google Flights prices (Ryanair, Jet2, easyJet, airBaltic and others) with `Live`, `Est.` or `No direct` badges and price-insight tags.
 - **Price history.** Every live fare is saved, so a leg can show "Last seen £49, 2 days ago" and the month heatmap uses real fares where it has them. Estimates are dashed and marked `~`.
 - **Booking deep links** to airlines, Google Flights, Skyscanner, Booking.com, Google Hotels, TheFork and Google Maps, pre-filled with the trip.
-- **Share and settle up.** Share links that open on a city (`?dest=prague`), a WhatsApp summary, a Trip Board shortlist, and a 50/50 cost split from what each person actually paid.
+- **Share and settle up.** Share links that open on a city (`?dest=prague`) and preview its price and map in chat apps, a WhatsApp summary, a Trip Board shortlist, and a 50/50 cost split from what each person actually paid.
 
 ## How it works
 
@@ -55,12 +55,13 @@ Next.js 16 (App Router, Cache Components) · React 19 · TypeScript · CSS Modul
 npm install
 npm run dev     # http://localhost:3000
 npm test        # Vitest
+npm run test:e2e  # Playwright, after npm run build
 npm run lint
 npm run typecheck
 npm run build
 ```
 
-GitHub Actions runs lint, typecheck, tests and build on every pull request and on `main`. It has no API keys, so it never spends live searches.
+GitHub Actions runs lint, typecheck, unit tests, browser tests and build on every pull request and on `main`. It has no API keys, so it never spends live searches.
 
 Live fares are optional. Copy `.env.example` to `.env.local` and set `SERPAPI_API_KEY` (free at serpapi.com). `DUFFEL_ACCESS_TOKEN` enables the older Duffel provider instead.
 
@@ -76,4 +77,5 @@ src/lib/              searchEngine, liveOverlay, priceMatrix, deepLinks, shareSt
 src/lib/providers/    SerpApi (with remote cache) and Duffel adapters
 db/migrations/        SQL, applied by scripts/migrate.mjs before each Vercel build
 tests/                Vitest unit tests, plus a database test that needs a local TEST_DATABASE_URL
+e2e/                  Playwright browser tests
 ```
