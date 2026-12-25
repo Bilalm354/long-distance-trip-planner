@@ -8,7 +8,7 @@ A trip planner for couples and friends who live in different countries. Instead 
 
 It started as a tool for a real trip between East Midlands (EMA) and Riga (RIX), which are the default airports. It works for 2–4 travellers from 37 UK, Baltic and European airports.
 
-Next.js 16 (App Router, Cache Components) · React 19 · TypeScript · CSS Modules · SerpApi (Google Flights) · Vercel Runtime Cache · Neon Postgres · Vitest
+Next.js 16 (App Router, Cache Components) · React 19 · TypeScript · CSS Modules · SerpApi (Google Flights) · Neon Postgres · Vercel Runtime Cache · Vitest
 
 ## What it does
 
@@ -18,7 +18,7 @@ Next.js 16 (App Router, Cache Components) · React 19 · TypeScript · CSS Modul
 - **Visit home in either direction.** Compare flying straight to one person's home airport with meeting in a third city.
 - **Arrival sync and traps.** A timeline of when each person lands, and warnings when a city has two airports (for example Rome CIA vs FCO).
 - **Live fares on demand.** Per-leg Google Flights prices (Ryanair, Jet2, easyJet, airBaltic and others) with `Live`, `Est.` or `No direct` badges and price-insight tags.
-- **Fare history.** With a database connected, every live lookup is saved to Postgres, so later visitors see real prices with their age ("2d ago") instead of estimates.
+- **Price history.** Every live fare is saved, so a leg can show "Last seen £49, 2 days ago" and the month heatmap uses real fares where it has them. Estimates are dashed and marked `~`.
 - **Booking deep links** to airlines, Google Flights, Skyscanner, Booking.com, Google Hotels, TheFork and Google Maps, pre-filled with the trip.
 - **Share and settle up.** Share links that open on a city (`?dest=prague`), a WhatsApp summary, a Trip Board shortlist, and a 50/50 cost split from what each person actually paid.
 
@@ -42,6 +42,8 @@ Next.js 16 (App Router, Cache Components) · React 19 · TypeScript · CSS Modul
 ```
 
 **Free by design.** The app works with no API key: estimates come from a hand-checked seasonal route graph. Live prices use SerpApi's free tier (250 searches a month), so lookups only happen when someone asks, are batched (at most 3 destinations), cached for 12 hours across all visitors, and shown with a quota badge.
+
+**Saved fares cost nothing to read.** Each live check saves the route, dates, price and time to Postgres, and nothing about the visitor. `/api/saved-fares` only reads that table, so it can never spend a live search. Without a `DATABASE_URL` the app runs on estimates and live checks alone.
 
 **Pure domain logic.** Ranking, the live-price overlay, the price matrix, share links and the cost split are pure TypeScript in `src/lib`, tested without a browser.
 
@@ -67,10 +69,11 @@ See [`SPEC.md`](SPEC.md) for the full architecture, file map and roadmap.
 ## Project layout
 
 ```
-src/app/              page, layout, /api/live-fares, /api/price-matrix, /api/search (legacy Duffel)
+src/app/              page, layout, /api/live-fares, /api/price-matrix, /api/saved-fares, /api/search (legacy Duffel)
 src/components/       planner, search bar, destination cards, trip drawer, price matrix, shortlist
 src/data/             airports, destinations, seasonal routes
 src/lib/              searchEngine, liveOverlay, priceMatrix, deepLinks, shareState, splitCalculator
 src/lib/providers/    SerpApi (with remote cache) and Duffel adapters
-tests/                Vitest unit tests
+db/migrations/        SQL, applied by scripts/migrate.mjs before each Vercel build
+tests/                Vitest unit tests, plus a database test that needs a local TEST_DATABASE_URL
 ```

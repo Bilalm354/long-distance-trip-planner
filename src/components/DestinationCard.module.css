@@ -228,6 +228,7 @@
 
 .legRow {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
@@ -261,8 +262,14 @@
   text-overflow: ellipsis;
 }
 
+.legLastSeen {
+  flex-basis: 100%;
+  text-align: right;
+  font-size: 0.72rem;
+  color: var(--accent);
+}
+
 .legMiniLive,
-.legMiniSeen,
 .legMiniEst {
   font-size: 0.64rem;
   font-weight: 700;
@@ -280,11 +287,6 @@
 .legMiniEst {
   background-color: var(--status-amber-tint);
   color: var(--status-amber);
-}
-
-.legMiniSeen {
-  background-color: var(--accent-tint);
-  color: var(--accent);
 }
 
 .statusRow {

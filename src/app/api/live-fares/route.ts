@@ -1,6 +1,5 @@
 import { after, connection, NextResponse } from "next/server";
-import type { FareCheck } from "@/lib/fareHistory";
-import { saveFareChecks } from "@/lib/fareHistoryDb";
+import { saveFareObservations, type FareObservation } from "@/lib/fareHistory";
 import {
   checkLiveBudget,
   isBookableWindow,
@@ -168,6 +167,7 @@ export async function POST(request: Request) {
     );
 
     const overrides: Record<string, LiveLegOverride> = {};
+    const seenFares: FareObservation[] = [];
     let quotaError: string | null = null;
 
     for (const [key, res] of results) {
@@ -185,6 +185,13 @@ export async function POST(request: Request) {
           typicalPriceRangeGbp: res.offer.typicalPriceRangeGbp,
           checkedAtIso: res.checkedAtIso,
         };
+        const req = uniqueRequests.get(key)!;
+        seenFares.push({
+          ...req,
+          priceGbp: res.offer.totalPriceGbp,
+          source: "flight",
+          seenAtIso: res.checkedAtIso,
+        });
       } else if (res.status === "no_direct_found") {
         overrides[key] = {
           status: "no_direct_found",
@@ -201,31 +208,7 @@ export async function POST(request: Request) {
       }
     }
 
-    const checks = results.flatMap(([key, res]): FareCheck[] => {
-      if (res.status !== "live" && res.status !== "no_direct_found") return [];
-      const { originCode, destAirportCode, ...trip } = uniqueRequests.get(key)!;
-      const base = {
-        ...trip,
-        origin: originCode,
-        destination: destAirportCode,
-        checkedAtIso: res.checkedAtIso,
-      };
-      if (res.status === "no_direct_found") return [{ ...base, priceGbp: null }];
-      const { offer } = res;
-      return [
-        {
-          ...base,
-          priceGbp: offer.totalPriceGbp,
-          airline: offer.airline,
-          flightCode: offer.flightCode,
-          departLocal: offer.departLocal,
-          arriveLocal: offer.arriveLocal,
-          durationMins: offer.durationMins,
-          stops: offer.stops,
-        },
-      ];
-    });
-    after(() => saveFareChecks(checks));
+    after(() => saveFareObservations(seenFares));
 
     const postQuota = await serpApiProvider.fetchAccountQuota();
 

@@ -165,8 +165,9 @@ export default async function HowItWorksPage() {
               <li>
                 <h3>Remember it</h3>
                 <p>
-                  The fare is saved to Postgres. For 30 days, later visitors see
-                  it with its age instead of an estimate.
+                  The route, dates and price are saved to Postgres, with nothing
+                  about you. Later visitors see when each fare was last seen, and
+                  the month heatmap uses it instead of an estimate.
                 </p>
                 <SourceLink path="src/lib/fareHistory.ts" />
               </li>

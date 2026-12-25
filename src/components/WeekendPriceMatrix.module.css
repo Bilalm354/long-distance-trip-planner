@@ -187,6 +187,19 @@
   flex-shrink: 0;
 }
 
+.savedDot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background-color: var(--accent);
+  display: inline-block;
+  flex-shrink: 0;
+}
+
+.swatchEstimate {
+  border: 1px dashed var(--text-muted);
+}
+
 .loadLiveBtn {
   display: inline-flex;
   align-items: center;
@@ -416,9 +429,27 @@
 }
 
 .cellSub {
+  white-space: nowrap;
   font-size: 0.64rem;
   font-weight: 600;
   opacity: 0.85;
+}
+
+/* Any price that contains an estimate */
+.matrixBtn.cellEstimate,
+.singleTile.cellEstimate {
+  border: 1px dashed var(--text-muted);
+}
+
+.matrixBtn.cellEstimate.cellCheapest,
+.singleTile.cellEstimate.cellCheapest {
+  border-color: var(--status-sage);
+  box-shadow: none;
+}
+
+.matrixBtn.cellEstimate:hover,
+.singleTile.cellEstimate:hover {
+  border-color: var(--accent);
 }
 
 /* Single-city drawer matrix grid */

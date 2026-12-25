@@ -1,7 +1,6 @@
 import { after, NextResponse } from "next/server";
 import { DESTINATIONS } from "@/data/destinations";
-import type { FareCheck } from "@/lib/fareHistory";
-import { saveFareChecks } from "@/lib/fareHistoryDb";
+import { saveFareObservations, type FareObservation } from "@/lib/fareHistory";
 import {
   checkLiveBudget,
   isBookableMonth,
@@ -129,11 +128,25 @@ export async function POST(request: Request) {
     );
 
     let quotaError: string | null = null;
+    const seenFares: FareObservation[] = [];
     const byRoute = new Map<string, LiveCalendarTravelerResult>();
 
     for (const [routeKey, res] of fetched) {
       if (res.status === "live") {
         byRoute.set(routeKey, { status: "live", entries: res.entries });
+        const { origin, destAirportCode } = uniqueRoutes.get(routeKey)!;
+        for (const entry of res.entries) {
+          seenFares.push({
+            originCode: origin,
+            destAirportCode,
+            departDate: entry.outboundDate,
+            returnDate: entry.returnDate,
+            directOnly,
+            priceGbp: entry.priceGbp,
+            source: "calendar",
+            seenAtIso: res.checkedAtIso,
+          });
+        }
       } else if (res.status === "quota_exhausted") {
         quotaError = res.reason;
       } else {
@@ -141,20 +154,7 @@ export async function POST(request: Request) {
       }
     }
 
-    const checks = fetched.flatMap(([routeKey, res]): FareCheck[] => {
-      if (res.status !== "live") return [];
-      const { origin, destAirportCode } = uniqueRoutes.get(routeKey)!;
-      return res.entries.map((entry) => ({
-        origin,
-        destination: destAirportCode,
-        departDate: entry.outboundDate,
-        returnDate: entry.returnDate,
-        directOnly,
-        priceGbp: entry.priceGbp,
-        checkedAtIso: res.checkedAtIso,
-      }));
-    });
-    after(() => saveFareChecks(checks));
+    after(() => saveFareObservations(seenFares));
 
     const postQuota = await serpApiProvider.fetchAccountQuota();
 

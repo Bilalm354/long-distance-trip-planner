@@ -13,9 +13,10 @@ import {
   Utensils,
   Zap,
 } from "lucide-react";
+import { LastSeenFare } from "@/components/LastSeenFare";
 import { formatMoney } from "@/lib/currency";
 import { formatDisplayDate } from "@/lib/searchEngine";
-import type { Currency, DestinationMatch } from "@/lib/types";
+import type { Currency, DestinationMatch, SavedFareMap } from "@/lib/types";
 import styles from "./DestinationCard.module.css";
 
 interface DestinationCardProps {
@@ -28,6 +29,9 @@ interface DestinationCardProps {
   onCheckLive?: (match: DestinationMatch) => void;
   onOpenDetail: (match: DestinationMatch) => void;
   onToggleSave: (match: DestinationMatch) => void;
+  directOnly: boolean;
+  savedFares: SavedFareMap;
+  savedFaresNowMs: number;
 }
 
 const VIBE_LABELS: Record<string, string> = {
@@ -68,6 +72,9 @@ export function DestinationCard({
   onCheckLive,
   onOpenDetail,
   onToggleSave,
+  directOnly,
+  savedFares,
+  savedFaresNowMs,
 }: DestinationCardProps) {
   const { destination, bestPairing, defaultHotel } = match;
   const hotelTotal = defaultHotel.nightlyGbp * match.nights;
@@ -207,32 +214,31 @@ export function DestinationCard({
                         {leg.originCode} → {leg.destAirportCode}
                       </span>{" "}
                       ·{" "}
-                      {isLegLive || leg.lastSeen?.hasTimes
+                      {isLegLive
                         ? formatDuration(leg.durationMins)
                         : `~${formatDuration(leg.durationMins)}`}{" "}
-                      · {isLegLive ? "lands " : leg.lastSeen?.hasTimes ? "" : "est. "}
+                      · {isLegLive ? "lands" : "est."}{" "}
                       <span className="mono">{leg.arriveLocal}</span>
                     </span>
                     <span
-                      title={leg.lastSeen ? "Real fare from an earlier check" : undefined}
                       className={
-                        isLegLive
-                          ? styles.legMiniLive
-                          : leg.lastSeen
-                            ? styles.legMiniSeen
-                            : styles.legMiniEst
+                        isLegLive ? styles.legMiniLive : styles.legMiniEst
                       }
                     >
-                      {isLegLive
-                        ? "Live"
-                        : leg.lastSeen
-                          ? leg.lastSeen.age
-                          : noDirect
-                            ? "No direct"
-                            : "Est."}
+                      {isLegLive ? "Live" : noDirect ? "No direct" : "Est."}
                     </span>
                   </div>
                 )}
+                <LastSeenFare
+                  leg={leg}
+                  departDate={match.departDate}
+                  returnDate={match.returnDate}
+                  directOnly={directOnly}
+                  fares={savedFares}
+                  nowMs={savedFaresNowMs}
+                  currency={currency}
+                  className={styles.legLastSeen}
+                />
               </div>
             );
           })}

@@ -500,6 +500,13 @@
   color: var(--text-ink);
 }
 
+.lastSeen {
+  display: block;
+  margin-top: 5px;
+  font-size: 0.78rem;
+  color: var(--accent);
+}
+
 .dealInsightRow {
   margin-top: 5px;
   display: flex;
@@ -552,7 +559,6 @@
 }
 
 .estTag,
-.seenTag,
 .liveTag {
   font-size: 0.68rem;
   font-weight: 700;
@@ -560,11 +566,6 @@
   letter-spacing: 0.03em;
   padding: 2px 6px;
   border-radius: 5px;
-}
-
-.seenTag {
-  background-color: var(--accent-tint);
-  color: var(--accent);
 }
 
 .estTag {
@@ -1047,9 +1048,3 @@
   }
 }
 
-
-.seenHint {
-  margin-top: 6px;
-  font-size: 0.8125rem;
-  color: var(--text-slate);
-}

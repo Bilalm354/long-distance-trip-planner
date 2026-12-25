@@ -148,21 +148,7 @@ export type DataSource =
   | "serpapi_live"
   | "mixed_live";
 
-export type LegPricingSource =
-  | "estimates"
-  | "last_seen"
-  | "duffel_live"
-  | "serpapi_live";
-
-/** A real fare from an earlier lookup, not checked just now. */
-export interface LastSeenFare {
-  age: string;
-  lowGbp: number;
-  highGbp: number;
-  checks: number;
-  /** Month calendar lookups give a price but no flight times. */
-  hasTimes: boolean;
-}
+export type LegPricingSource = "estimates" | "duffel_live" | "serpapi_live";
 
 export type LiveLegStatus = "live" | "no_direct_found" | "unavailable";
 
@@ -193,7 +179,6 @@ export interface FlightLegOption {
   priceLevel?: PriceLevel;
   typicalPriceRangeGbp?: [number, number];
   liveCheckedAtIso?: string;
-  lastSeen?: LastSeenFare;
 }
 
 export interface FlightPairing {
@@ -263,8 +248,16 @@ export interface LiveLegOverride {
   typicalPriceRangeGbp?: [number, number];
   checkedAtIso: string;
   reason?: string;
-  lastSeen?: LastSeenFare;
 }
+
+/** The newest live fare we have saved for a route and dates, before bags. */
+export interface SavedFare {
+  priceGbp: number;
+  seenAtIso: string;
+}
+
+/** Keyed by makeLiveLegKey. */
+export type SavedFareMap = Record<string, SavedFare>;
 
 export interface LiveCalendarEntry {
   outboundDate: string;
@@ -280,7 +273,8 @@ export interface WeekendMatrixTravelerFare {
   destAirportCode: string;
   priceGbp: number;
   baggageFeeGbp: number;
-  source: "estimates" | "serpapi_live";
+  source: "estimates" | "serpapi_live" | "saved";
+  seenAtIso?: string;
   isHomeBaseZeroFlight?: boolean;
 }
 
@@ -295,7 +289,15 @@ export interface WeekendMatrixCell {
   hotelTotalGbp: number;
   perPersonAvgGbp: number | null;
   perTravelerFares: WeekendMatrixTravelerFare[];
-  dataSource: "estimates" | "serpapi_live" | "mixed_live";
+  /** "saved" has no estimated fares; the mixed values contain at least one. */
+  dataSource:
+    | "estimates"
+    | "serpapi_live"
+    | "saved"
+    | "mixed_live"
+    | "mixed_saved";
+  /** Age of the oldest saved fare in this cell. */
+  seenAtIso?: string;
   heatTier: HeatTier | null;
   isCheapest?: boolean;
   noLiveDirect?: boolean;

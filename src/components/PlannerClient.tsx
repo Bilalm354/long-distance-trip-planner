@@ -29,6 +29,7 @@ import {
   makeLiveLegKey,
 } from "@/lib/liveOverlay";
 import type { LiveCalendarTravelerResult } from "@/lib/priceMatrix";
+import { useSavedFares } from "@/lib/useSavedFares";
 import { searchMeetupTrips } from "@/lib/searchEngine";
 import { DEMO_TRAVELERS, isDemoTrip } from "@/lib/demoTrip";
 import {
@@ -145,9 +146,6 @@ export function PlannerClient({
   const [liveOverrides, setLiveOverrides] = useState<
     Record<string, LiveLegOverride>
   >({});
-  const [lastSeenFares, setLastSeenFares] = useState<
-    Record<string, LiveLegOverride>
-  >({});
   const [checkingSlugs, setCheckingSlugs] = useState<Record<string, boolean>>(
     {}
   );
@@ -211,45 +209,16 @@ export function PlannerClient({
     referenceIso,
   ]);
 
-  // Fares checked just now win over fares remembered from earlier lookups.
-  const knownFares = useMemo(
-    () => ({ ...lastSeenFares, ...liveOverrides }),
-    [lastSeenFares, liveOverrides]
-  );
-
   const response = useMemo(
     () =>
       applyLiveOverridesToResponse(
         baseResponse,
-        knownFares,
+        liveOverrides,
         query.sortBy,
         query.directOnly
       ),
-    [baseResponse, knownFares, query.sortBy, query.directOnly]
+    [baseResponse, liveOverrides, query.sortBy, query.directOnly]
   );
-
-  const lastSeenUrl = useMemo(() => {
-    const origins = new Set(query.travelers.map((t) => t.airportCode));
-    const trips = new Set(
-      baseResponse.matches.map((m) => `${m.departDate}_${m.returnDate}`)
-    );
-    if (trips.size === 0) return null;
-    return `/api/last-seen?origins=${[...origins].sort().join(",")}&trips=${[...trips].sort().join(",")}`;
-  }, [query.travelers, baseResponse.matches]);
-
-  useEffect(() => {
-    if (!lastSeenUrl) return;
-    const controller = new AbortController();
-    fetch(lastSeenUrl, { signal: controller.signal })
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data: { overrides: Record<string, LiveLegOverride> } | null) => {
-        if (data) setLastSeenFares((prev) => ({ ...prev, ...data.overrides }));
-      })
-      .catch(() => {
-        // Estimates stay on screen if history is unreachable
-      });
-    return () => controller.abort();
-  }, [lastSeenUrl]);
 
   const urlDestSlug = useMemo(
     () => extractDestSlugFromParams(urlSearch),
@@ -267,7 +236,7 @@ export function PlannerClient({
     ) {
       return applyLiveOverridesToMatch(
         savedOpenedMatch,
-        knownFares,
+        liveOverrides,
         query.directOnly
       );
     }
@@ -280,9 +249,36 @@ export function PlannerClient({
     targetDrawerSlug,
     savedOpenedMatch,
     response.matches,
-    knownFares,
+    liveOverrides,
     query.directOnly,
   ]);
+
+  const {
+    fares: savedFares,
+    nowMs: savedFaresNowMs,
+    loadMonth: loadSavedFaresMonth,
+    addLiveOverrides,
+  } = useSavedFares(
+    query.travelers.map((t) => t.airportCode),
+    query.directOnly
+  );
+
+  // Every month whose dates are on screen, including the open trip's windows
+  const visibleMonths = useMemo(() => {
+    const dates = response.matches.map((m) => m.departDate);
+    if (activeMatch) {
+      dates.push(
+        activeMatch.departDate,
+        ...activeMatch.alternativeWindows.map((w) => w.departDate)
+      );
+    }
+    return [...new Set(dates.map((d) => d.slice(0, 7)))].sort().join(",");
+  }, [response.matches, activeMatch]);
+
+  useEffect(() => {
+    if (!visibleMonths) return;
+    for (const month of visibleMonths.split(",")) loadSavedFaresMonth(month);
+  }, [visibleMonths, loadSavedFaresMonth]);
 
   const syncUrl = useCallback(
     (nextQuery: SearchQuery, slug: string | null) => {
@@ -447,6 +443,7 @@ export function PlannerClient({
 
       if (payload?.overrides) {
         setLiveOverrides((prev) => ({ ...prev, ...payload.overrides }));
+        addLiveOverrides(payload.overrides);
         const liveHits = Object.values(payload.overrides).filter(
           (o) => o.status === "live"
         ).length;
@@ -1018,6 +1015,9 @@ export function PlannerClient({
             liveCalendarsByCity={multiMatrixCalendarsForCurrent}
             loadingCitySlugs={multiMatrixLoadingSlugs}
             onLoadLiveCityCalendar={handleLoadLiveCityCalendar}
+            savedFares={savedFares}
+            savedFaresNowMs={savedFaresNowMs}
+            onMonthShown={loadSavedFaresMonth}
           />
         )}
 
@@ -1063,6 +1063,9 @@ export function PlannerClient({
                   onCheckLive={handleCheckLiveCard}
                   onOpenDetail={handleOpenDetail}
                   onToggleSave={handleToggleSaveCard}
+                  directOnly={query.directOnly}
+                  savedFares={savedFares}
+                  savedFaresNowMs={savedFaresNowMs}
                 />
               );
             })}
@@ -1078,7 +1081,9 @@ export function PlannerClient({
             <strong>Live</strong> on any city (or open the{" "}
             <strong>Weekend Matrix</strong>) to pull real-time Ryanair, Jet2,
             easyJet &amp; airBaltic fares from Google Flights (cached for 12
-            hours across GBP &amp; EUR).
+            hours across GBP &amp; EUR). Every live fare is saved as a route,
+            dates and price, with nothing about you, so later visits can show
+            when it was last seen.
           </p>
         </footer>
       </main>
@@ -1113,6 +1118,9 @@ export function PlannerClient({
         onToggleSave={handleToggleSaveFromDrawer}
         onUpdateChecklist={handleUpdateChecklist}
         onCopyShareLink={handleCopyShareLink}
+        savedFares={savedFares}
+        savedFaresNowMs={savedFaresNowMs}
+        onMonthShown={loadSavedFaresMonth}
       />
 
       <ShortlistDrawer
