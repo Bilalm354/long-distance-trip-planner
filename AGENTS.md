@@ -16,6 +16,15 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
 
 <!-- END:nextjs-agent-upgrade -->
 
+## Database
+
+Price history lives in a free-tier Neon Postgres (`DATABASE_URL`), one table: `fare_observations`.
+
+- **Migrations run by themselves** in every Vercel build, previews included (`vercel.json` runs `scripts/migrate.mjs`). Ask the owner before pushing a new file in `db/migrations`. Never edit one that has been applied.
+- Never store personal data: a route, dates, price and time only.
+- Free tier only. Ask before anything that costs money.
+- Reading saved fares must never call SerpApi.
+
 ## Working with the owner
 
 Applies to any agent (Claude Code, Antigravity, others). The owner works from a phone.

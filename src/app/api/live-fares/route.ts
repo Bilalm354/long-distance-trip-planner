@@ -1,4 +1,5 @@
-import { connection, NextResponse } from "next/server";
+import { after, connection, NextResponse } from "next/server";
+import { saveFareObservations, type FareObservation } from "@/lib/fareHistory";
 import {
   checkLiveBudget,
   isBookableWindow,
@@ -166,6 +167,7 @@ export async function POST(request: Request) {
     );
 
     const overrides: Record<string, LiveLegOverride> = {};
+    const seenFares: FareObservation[] = [];
     let quotaError: string | null = null;
 
     for (const [key, res] of results) {
@@ -183,6 +185,13 @@ export async function POST(request: Request) {
           typicalPriceRangeGbp: res.offer.typicalPriceRangeGbp,
           checkedAtIso: res.checkedAtIso,
         };
+        const req = uniqueRequests.get(key)!;
+        seenFares.push({
+          ...req,
+          priceGbp: res.offer.totalPriceGbp,
+          source: "flight",
+          seenAtIso: res.checkedAtIso,
+        });
       } else if (res.status === "no_direct_found") {
         overrides[key] = {
           status: "no_direct_found",
@@ -198,6 +207,8 @@ export async function POST(request: Request) {
         };
       }
     }
+
+    after(() => saveFareObservations(seenFares));
 
     const postQuota = await serpApiProvider.fetchAccountQuota();
 

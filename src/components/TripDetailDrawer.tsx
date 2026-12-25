@@ -22,6 +22,7 @@ import {
   X,
   Zap,
 } from "lucide-react";
+import { LastSeenFare } from "@/components/LastSeenFare";
 import { RouteArcPreview } from "@/components/RouteArcPreview";
 import { WeekendPriceMatrix } from "@/components/WeekendPriceMatrix";
 import { formatMoney, getCurrencySymbol } from "@/lib/currency";
@@ -46,6 +47,7 @@ import type {
   FlightPairing,
   HotelOption,
   SavedChecklistState,
+  SavedFareMap,
   SavedTripPlan,
   SearchQuery,
 } from "@/lib/types";
@@ -106,6 +108,9 @@ interface TripDetailDrawerProps {
     checklist: SavedChecklistState
   ) => void;
   onCopyShareLink: (slug: string) => Promise<void>;
+  savedFares: SavedFareMap;
+  savedFaresNowMs: number;
+  onMonthShown: (monthIso: string) => void;
 }
 
 type DrawerTab = "flights" | "hotel" | "food" | "checklist";
@@ -154,6 +159,9 @@ function TripDetailDrawerInner({
   onToggleSave,
   onUpdateChecklist,
   onCopyShareLink,
+  savedFares,
+  savedFaresNowMs,
+  onMonthShown,
 }: Omit<TripDetailDrawerProps, "match"> & { match: DestinationMatch }) {
   const [activeTab, setActiveTab] = useState<DrawerTab>("flights");
   const [selectedWindowIdx, setSelectedWindowIdx] = useState(0);
@@ -808,6 +816,17 @@ function TripDetailDrawerInner({
                                     </div>
                                   )}
 
+                                  <LastSeenFare
+                                    leg={leg}
+                                    departDate={activeDepartDate}
+                                    returnDate={activeReturnDate}
+                                    directOnly={query.directOnly}
+                                    fares={savedFares}
+                                    nowMs={savedFaresNowMs}
+                                    currency={currency}
+                                    className={styles.lastSeen}
+                                  />
+
                                   {noDirect && (
                                     <p className={styles.noDirectHint}>
                                       Google Flights found no live direct
@@ -944,6 +963,9 @@ function TripDetailDrawerInner({
                           drawerCalLoading ? { [destination.slug]: true } : {}
                         }
                         onLoadLiveCityCalendar={onLoadLiveMatrix}
+                        savedFares={savedFares}
+                        savedFaresNowMs={savedFaresNowMs}
+                        onMonthShown={onMonthShown}
                       />
                     </div>
                   </>

@@ -1,5 +1,6 @@
 import { DESTINATIONS } from "@/data/destinations";
 import { getRoutesForOriginAndDestination } from "@/data/routes";
+import { makeLiveLegKey } from "@/lib/liveOverlay";
 import {
   addDaysIso,
   evaluateDestinationOnDates,
@@ -14,6 +15,8 @@ import type {
   Destination,
   HeatTier,
   LiveCalendarEntry,
+  SavedFare,
+  SavedFareMap,
   SearchQuery,
   TravelerInput,
   WeekendMatrixCell,
@@ -194,6 +197,41 @@ function classifyHeatTier(
   return "mid";
 }
 
+function findSavedFare(
+  savedFares: SavedFareMap,
+  originCode: string,
+  destAirportCodes: Array<string | undefined>,
+  window: WeekendWindowSpec,
+  directOnly: boolean
+): { fare: SavedFare; destAirportCode: string } | null {
+  for (const destAirportCode of destAirportCodes) {
+    if (!destAirportCode) continue;
+    const fare =
+      savedFares[
+        makeLiveLegKey(
+          originCode,
+          destAirportCode,
+          window.departDate,
+          window.returnDate,
+          directOnly
+        )
+      ];
+    if (fare) return { fare, destAirportCode };
+  }
+  return null;
+}
+
+function resolveCellSource(
+  flyingCount: number,
+  liveCount: number,
+  savedCount: number
+): WeekendMatrixCell["dataSource"] {
+  if (liveCount + savedCount === 0) return "estimates";
+  if (liveCount === flyingCount) return "serpapi_live";
+  if (liveCount + savedCount === flyingCount) return "saved";
+  return liveCount > 0 ? "mixed_live" : "mixed_saved";
+}
+
 export function buildCityWeekendMatrix(
   dest: Destination,
   query: SearchQuery,
@@ -201,7 +239,8 @@ export function buildCityWeekendMatrix(
   nights: number,
   referenceIso: string,
   liveCalendarsByTraveler?: Record<string, LiveCalendarTravelerResult>,
-  windowsOverride?: WeekendWindowSpec[]
+  windowsOverride?: WeekendWindowSpec[],
+  savedFares: SavedFareMap = {}
 ): CityWeekendMatrix {
   const windows =
     windowsOverride ?? getMonthWeekendWindows(monthIso, nights, referenceIso);
@@ -308,6 +347,35 @@ export function buildCityWeekendMatrix(
         const baseLeg = baseline?.bestPairing.legs.find(
           (l) => l.travelerId === traveler.id
         );
+        const saved = findSavedFare(
+          savedFares,
+          origin,
+          // Under "same airport only", keep to the pairing that satisfies it.
+          query.sameAirportOnly
+            ? [baseLeg?.destAirportCode]
+            : [baseLeg?.destAirportCode, resolveTravelerDestAirport(origin, dest)],
+          w,
+          query.directOnly
+        );
+        if (saved) {
+          const bagFee = resolveBaggageFeeForTraveler(
+            origin,
+            dest,
+            saved.destAirportCode,
+            traveler.baggageTier
+          );
+          fares.push({
+            travelerId: traveler.id,
+            travelerName: traveler.name,
+            originCode: origin,
+            destAirportCode: saved.destAirportCode,
+            priceGbp: saved.fare.priceGbp + bagFee,
+            baggageFeeGbp: bagFee,
+            source: "saved",
+            seenAtIso: saved.fare.seenAtIso,
+          });
+          continue;
+        }
         if (!baseLeg) {
           missingBaseline = true;
           break;
@@ -352,12 +420,14 @@ export function buildCityWeekendMatrix(
     const liveCount = flyingFares.filter(
       (f) => f.source === "serpapi_live"
     ).length;
-    const cellSource: WeekendMatrixCell["dataSource"] =
-      flyingFares.length > 0 && liveCount === flyingFares.length
-        ? "serpapi_live"
-        : liveCount > 0
-          ? "mixed_live"
-          : "estimates";
+    const seenTimes = flyingFares
+      .flatMap((f) => (f.seenAtIso ? [f.seenAtIso] : []))
+      .sort();
+    const cellSource = resolveCellSource(
+      flyingFares.length,
+      liveCount,
+      seenTimes.length
+    );
 
     return {
       departDate: w.departDate,
@@ -371,6 +441,7 @@ export function buildCityWeekendMatrix(
       perPersonAvgGbp,
       perTravelerFares: fares,
       dataSource: cellSource,
+      seenAtIso: seenTimes[0],
       heatTier: "mid",
     };
   });
@@ -442,7 +513,8 @@ export function buildMultiCityWeekendMatrix(
   liveCalendarsByCity?: Record<
     string,
     Record<string, LiveCalendarTravelerResult>
-  >
+  >,
+  savedFares: SavedFareMap = {}
 ): {
   windows: WeekendWindowSpec[];
   rows: CityWeekendMatrix[];
@@ -465,7 +537,8 @@ export function buildMultiCityWeekendMatrix(
       nights,
       referenceIso,
       liveCalendarsByCity?.[dest.slug],
-      windows
+      windows,
+      savedFares
     );
 
     const hasAnyAvailable = row.cells.some((c) => c.available);

@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   CalendarRange,
   Check,
@@ -15,6 +15,7 @@ import {
   buildMultiCityWeekendMatrix,
   type LiveCalendarTravelerResult,
 } from "@/lib/priceMatrix";
+import { formatSeenAgo, formatSeenAgoShort } from "@/lib/savedFares";
 import {
   formatDisplayDate,
   getFlexibleMonthOptions,
@@ -22,6 +23,7 @@ import {
 import type {
   Currency,
   Destination,
+  SavedFareMap,
   SearchQuery,
   WeekendMatrixCell,
 } from "@/lib/types";
@@ -53,6 +55,9 @@ interface WeekendPriceMatrixProps {
     nights: number
   ) => Promise<void>;
   singleDestination?: Destination;
+  savedFares: SavedFareMap;
+  savedFaresNowMs: number;
+  onMonthShown: (monthIso: string) => void;
 }
 
 type PatternFilter = "all" | "fri_mon" | "thu_sun";
@@ -61,6 +66,23 @@ function formatShortWeekendHeader(iso: string): string {
   // Display compact day + month like "15 Jan"
   const parts = formatDisplayDate(iso).split(" ");
   return parts.length >= 3 ? `${parts[1]} ${parts[2]}` : iso;
+}
+
+function isPartEstimate(cell: WeekendMatrixCell): boolean {
+  return cell.dataSource === "mixed_live" || cell.dataSource === "mixed_saved";
+}
+
+function hasEstimate(cell: WeekendMatrixCell): boolean {
+  return cell.dataSource === "estimates" || isPartEstimate(cell);
+}
+
+function sourceLabel(cell: WeekendMatrixCell, nowMs: number): string {
+  if (isPartEstimate(cell)) return "Part est.";
+  if (cell.dataSource === "saved" && cell.seenAtIso) {
+    return formatSeenAgoShort(cell.seenAtIso, nowMs);
+  }
+  const label = cell.dataSource === "serpapi_live" ? "Live" : "Est.";
+  return cell.isCheapest ? `Best ${label}` : label;
 }
 
 export function WeekendPriceMatrix({
@@ -78,6 +100,9 @@ export function WeekendPriceMatrix({
   loadingCitySlugs,
   onLoadLiveCityCalendar,
   singleDestination,
+  savedFares,
+  savedFaresNowMs,
+  onMonthShown,
 }: WeekendPriceMatrixProps) {
   const [patternFilter, setPatternFilter] = useState<PatternFilter>("all");
 
@@ -96,6 +121,10 @@ export function WeekendPriceMatrix({
   const activeMonthValue =
     monthOptions[currentMonthIdx]?.value ?? monthOptions[0]?.value ?? monthIso;
 
+  useEffect(() => {
+    onMonthShown(activeMonthValue);
+  }, [onMonthShown, activeMonthValue]);
+
   const multiData = useMemo(() => {
     if (mode !== "multi") return null;
     return buildMultiCityWeekendMatrix(
@@ -103,9 +132,18 @@ export function WeekendPriceMatrix({
       activeMonthValue,
       nights,
       referenceIso,
-      liveCalendarsByCity
+      liveCalendarsByCity,
+      savedFares
     );
-  }, [mode, query, activeMonthValue, nights, referenceIso, liveCalendarsByCity]);
+  }, [
+    mode,
+    query,
+    activeMonthValue,
+    nights,
+    referenceIso,
+    liveCalendarsByCity,
+    savedFares,
+  ]);
 
   const singleData = useMemo(() => {
     if (mode !== "single" || !singleDestination) return null;
@@ -115,7 +153,9 @@ export function WeekendPriceMatrix({
       activeMonthValue,
       nights,
       referenceIso,
-      liveCalendarsByCity[singleDestination.slug]
+      liveCalendarsByCity[singleDestination.slug],
+      undefined,
+      savedFares
     );
   }, [
     mode,
@@ -125,6 +165,7 @@ export function WeekendPriceMatrix({
     nights,
     referenceIso,
     liveCalendarsByCity,
+    savedFares,
   ]);
 
   function filterCellByPattern(cell: WeekendMatrixCell): boolean {
@@ -231,6 +272,14 @@ export function WeekendPriceMatrix({
         <span className={styles.legendItem}>
           <span className={styles.liveDot} />
           Live Google Flights
+        </span>
+        <span className={styles.legendItem}>
+          <span className={styles.savedDot} />
+          Last seen fare
+        </span>
+        <span className={styles.legendItem}>
+          <span className={`${styles.swatch} ${styles.swatchEstimate}`} />
+          Dashed = estimate
         </span>
       </div>
     </div>
@@ -348,7 +397,7 @@ export function WeekendPriceMatrix({
                   type="button"
                   className={`${styles.singleTile} ${heatClass} ${
                     cell.isCheapest ? styles.cellCheapest : ""
-                  }`}
+                  } ${hasEstimate(cell) ? styles.cellEstimate : ""}`}
                   onClick={() =>
                     onSelectWindow(
                       singleDestination.slug,
@@ -369,6 +418,7 @@ export function WeekendPriceMatrix({
 
                   <div className={styles.singleTilePriceRow}>
                     <span className={`${styles.singleTilePrice} mono`}>
+                      {hasEstimate(cell) ? "~" : ""}
                       {formatMoney(cell.combinedTotalGbp, currency)}
                     </span>
                     <span className={styles.singleTileSource}>
@@ -377,14 +427,19 @@ export function WeekendPriceMatrix({
                           <span className={styles.liveDot} /> Live
                         </>
                       )}
-                      {cell.dataSource === "mixed_live" && (
+                      {cell.dataSource === "saved" && (
                         <>
-                          <span className={styles.mixedDot} /> Mix
+                          <span className={styles.savedDot} />{" "}
+                          {sourceLabel(cell, savedFaresNowMs)}
                         </>
                       )}
-                      {cell.dataSource === "estimates" && (
-                        <>{cell.isCheapest ? "Best Est." : "Est."}</>
+                      {isPartEstimate(cell) && (
+                        <>
+                          <span className={styles.mixedDot} /> Part est.
+                        </>
                       )}
+                      {cell.dataSource === "estimates" &&
+                        sourceLabel(cell, savedFaresNowMs)}
                     </span>
                   </div>
 
@@ -393,13 +448,19 @@ export function WeekendPriceMatrix({
                       .map((f) =>
                         f.isHomeBaseZeroFlight
                           ? `${f.originCode} £0`
-                          : `${f.originCode} ${formatMoney(f.priceGbp, currency)}`
+                          : `${f.originCode} ${f.source === "estimates" ? "~" : ""}${formatMoney(f.priceGbp, currency)}`
                       )
                       .join(" · ")}
                     {cell.hotelTotalGbp > 0
                       ? ` + ${formatMoney(cell.hotelTotalGbp, currency)} stay`
                       : " · £0 home stay"}
                   </span>
+                  {cell.seenAtIso && (
+                    <span className={styles.singleTileBreakdown}>
+                      Fare last seen{" "}
+                      {formatSeenAgo(cell.seenAtIso, savedFaresNowMs)}
+                    </span>
+                  )}
                 </button>
               );
             })}
@@ -428,7 +489,8 @@ export function WeekendPriceMatrix({
           </h2>
           <p className={styles.subtitle}>
             Combined flights + {nights}n {query.hotelTier} hotel across every
-            Thu &amp; Fri weekend. Seasonal estimates load free (0 credits); tap{" "}
+            Thu &amp; Fri weekend. Real fares seen before are used where we have
+            them; the rest are estimates (marked ~). Tap{" "}
             <strong>Live</strong> on a city to pull an entire month of Google
             Flights fares in 1–2 credits.
           </p>
@@ -479,7 +541,13 @@ export function WeekendPriceMatrix({
                           </span>
                           <span className={styles.thSub}>
                             {row.cheapestTotalGbp !== null
-                              ? `from ${formatMoney(row.cheapestTotalGbp, currency)}`
+                              ? `from ${
+                                  row.cells.some(
+                                    (c) => c.isCheapest && !hasEstimate(c)
+                                  )
+                                    ? ""
+                                    : "~"
+                                }${formatMoney(row.cheapestTotalGbp, currency)}`
                               : "No direct matches"}
                           </span>
                         </div>
@@ -561,7 +629,7 @@ export function WeekendPriceMatrix({
                             type="button"
                             className={`${styles.matrixBtn} ${heatClass} ${
                               cell.isCheapest ? styles.cellCheapest : ""
-                            }`}
+                            } ${hasEstimate(cell) ? styles.cellEstimate : ""}`}
                             onClick={() =>
                               onSelectWindow(
                                 row.slug,
@@ -572,6 +640,7 @@ export function WeekendPriceMatrix({
                             title={`Open ${row.city} for ${formatDisplayDate(cell.departDate)} – ${formatDisplayDate(cell.returnDate)}`}
                           >
                             <span className={`${styles.cellPriceRow} mono`}>
+                              {hasEstimate(cell) ? "~" : ""}
                               {formatMoney(cell.combinedTotalGbp, currency)}
                               {cell.dataSource === "serpapi_live" && (
                                 <span
@@ -579,21 +648,21 @@ export function WeekendPriceMatrix({
                                   aria-label="Live fare"
                                 />
                               )}
-                              {cell.dataSource === "mixed_live" && (
+                              {cell.dataSource === "saved" && (
+                                <span
+                                  className={styles.savedDot}
+                                  aria-label="Last seen fare"
+                                />
+                              )}
+                              {isPartEstimate(cell) && (
                                 <span
                                   className={styles.mixedDot}
-                                  aria-label="Mixed live and estimated fare"
+                                  aria-label="Real and estimated fares mixed"
                                 />
                               )}
                             </span>
                             <span className={styles.cellSub}>
-                              {cell.dataSource === "serpapi_live"
-                                ? cell.isCheapest
-                                  ? "Best Live"
-                                  : "Live"
-                                : cell.isCheapest
-                                  ? "Best Est."
-                                  : "Est."}
+                              {sourceLabel(cell, savedFaresNowMs)}
                             </span>
                           </button>
                         </td>

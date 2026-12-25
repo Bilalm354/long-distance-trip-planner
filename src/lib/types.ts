@@ -250,6 +250,15 @@ export interface LiveLegOverride {
   reason?: string;
 }
 
+/** The newest live fare we have saved for a route and dates, before bags. */
+export interface SavedFare {
+  priceGbp: number;
+  seenAtIso: string;
+}
+
+/** Keyed by makeLiveLegKey. */
+export type SavedFareMap = Record<string, SavedFare>;
+
 export interface LiveCalendarEntry {
   outboundDate: string;
   returnDate: string;
@@ -264,7 +273,8 @@ export interface WeekendMatrixTravelerFare {
   destAirportCode: string;
   priceGbp: number;
   baggageFeeGbp: number;
-  source: "estimates" | "serpapi_live";
+  source: "estimates" | "serpapi_live" | "saved";
+  seenAtIso?: string;
   isHomeBaseZeroFlight?: boolean;
 }
 
@@ -279,7 +289,15 @@ export interface WeekendMatrixCell {
   hotelTotalGbp: number;
   perPersonAvgGbp: number | null;
   perTravelerFares: WeekendMatrixTravelerFare[];
-  dataSource: "estimates" | "serpapi_live" | "mixed_live";
+  /** "saved" has no estimated fares; the mixed values contain at least one. */
+  dataSource:
+    | "estimates"
+    | "serpapi_live"
+    | "saved"
+    | "mixed_live"
+    | "mixed_saved";
+  /** Age of the oldest saved fare in this cell. */
+  seenAtIso?: string;
   heatTier: HeatTier | null;
   isCheapest?: boolean;
   noLiveDirect?: boolean;

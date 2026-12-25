@@ -13,9 +13,10 @@ import {
   Utensils,
   Zap,
 } from "lucide-react";
+import { LastSeenFare } from "@/components/LastSeenFare";
 import { formatMoney } from "@/lib/currency";
 import { formatDisplayDate } from "@/lib/searchEngine";
-import type { Currency, DestinationMatch } from "@/lib/types";
+import type { Currency, DestinationMatch, SavedFareMap } from "@/lib/types";
 import styles from "./DestinationCard.module.css";
 
 interface DestinationCardProps {
@@ -28,6 +29,9 @@ interface DestinationCardProps {
   onCheckLive?: (match: DestinationMatch) => void;
   onOpenDetail: (match: DestinationMatch) => void;
   onToggleSave: (match: DestinationMatch) => void;
+  directOnly: boolean;
+  savedFares: SavedFareMap;
+  savedFaresNowMs: number;
 }
 
 const VIBE_LABELS: Record<string, string> = {
@@ -67,6 +71,9 @@ export function DestinationCard({
   onCheckLive,
   onOpenDetail,
   onToggleSave,
+  directOnly,
+  savedFares,
+  savedFaresNowMs,
 }: DestinationCardProps) {
   const { destination, bestPairing, defaultHotel } = match;
   const hotelTotal = defaultHotel.nightlyGbp * match.nights;
@@ -221,6 +228,16 @@ export function DestinationCard({
                     </span>
                   </div>
                 )}
+                <LastSeenFare
+                  leg={leg}
+                  departDate={match.departDate}
+                  returnDate={match.returnDate}
+                  directOnly={directOnly}
+                  fares={savedFares}
+                  nowMs={savedFaresNowMs}
+                  currency={currency}
+                  className={styles.legLastSeen}
+                />
               </div>
             );
           })}

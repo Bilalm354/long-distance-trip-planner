@@ -29,6 +29,7 @@ import {
   makeLiveLegKey,
 } from "@/lib/liveOverlay";
 import type { LiveCalendarTravelerResult } from "@/lib/priceMatrix";
+import { useSavedFares } from "@/lib/useSavedFares";
 import { searchMeetupTrips } from "@/lib/searchEngine";
 import {
   decodeSearchQueryFromParams,
@@ -248,6 +249,33 @@ export function PlannerClient({
     query.directOnly,
   ]);
 
+  const {
+    fares: savedFares,
+    nowMs: savedFaresNowMs,
+    loadMonth: loadSavedFaresMonth,
+    addLiveOverrides,
+  } = useSavedFares(
+    query.travelers.map((t) => t.airportCode),
+    query.directOnly
+  );
+
+  // Every month whose dates are on screen, including the open trip's windows
+  const visibleMonths = useMemo(() => {
+    const dates = response.matches.map((m) => m.departDate);
+    if (activeMatch) {
+      dates.push(
+        activeMatch.departDate,
+        ...activeMatch.alternativeWindows.map((w) => w.departDate)
+      );
+    }
+    return [...new Set(dates.map((d) => d.slice(0, 7)))].sort().join(",");
+  }, [response.matches, activeMatch]);
+
+  useEffect(() => {
+    if (!visibleMonths) return;
+    for (const month of visibleMonths.split(",")) loadSavedFaresMonth(month);
+  }, [visibleMonths, loadSavedFaresMonth]);
+
   const syncUrl = useCallback(
     (nextQuery: SearchQuery, slug: string | null) => {
       if (typeof window !== "undefined") {
@@ -396,6 +424,7 @@ export function PlannerClient({
 
       if (payload?.overrides) {
         setLiveOverrides((prev) => ({ ...prev, ...payload.overrides }));
+        addLiveOverrides(payload.overrides);
         const liveHits = Object.values(payload.overrides).filter(
           (o) => o.status === "live"
         ).length;
@@ -964,6 +993,9 @@ export function PlannerClient({
             liveCalendarsByCity={multiMatrixCalendarsForCurrent}
             loadingCitySlugs={multiMatrixLoadingSlugs}
             onLoadLiveCityCalendar={handleLoadLiveCityCalendar}
+            savedFares={savedFares}
+            savedFaresNowMs={savedFaresNowMs}
+            onMonthShown={loadSavedFaresMonth}
           />
         )}
 
@@ -1009,6 +1041,9 @@ export function PlannerClient({
                   onCheckLive={handleCheckLiveCard}
                   onOpenDetail={handleOpenDetail}
                   onToggleSave={handleToggleSaveCard}
+                  directOnly={query.directOnly}
+                  savedFares={savedFares}
+                  savedFaresNowMs={savedFaresNowMs}
                 />
               );
             })}
@@ -1024,7 +1059,9 @@ export function PlannerClient({
             <strong>Live</strong> on any city (or open the{" "}
             <strong>Weekend Matrix</strong>) to pull real-time Ryanair, Jet2,
             easyJet &amp; airBaltic fares from Google Flights (cached for 12
-            hours across GBP &amp; EUR).
+            hours across GBP &amp; EUR). Every live fare is saved as a route,
+            dates and price, with nothing about you, so later visits can show
+            when it was last seen.
           </p>
         </footer>
       </main>
@@ -1059,6 +1096,9 @@ export function PlannerClient({
         onToggleSave={handleToggleSaveFromDrawer}
         onUpdateChecklist={handleUpdateChecklist}
         onCopyShareLink={handleCopyShareLink}
+        savedFares={savedFares}
+        savedFaresNowMs={savedFaresNowMs}
+        onMonthShown={loadSavedFaresMonth}
       />
 
       <ShortlistDrawer
