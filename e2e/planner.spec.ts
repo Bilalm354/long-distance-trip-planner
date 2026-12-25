@@ -97,5 +97,7 @@ test("the map shows the real total once every flight has a recent fare", async (
   });
   await page.goto(DEMO);
   await expect(page.getByText("real fares + est. hotel")).toBeVisible();
+  // The name tags on the map must tell the same story as the total.
+  await expect(page.getByText("RIX £100").first()).toBeVisible();
   await expect(page.getByText(/Fares seen 2 days ago\. Our estimate was £\d/)).toBeVisible();
 });
