@@ -148,7 +148,21 @@ export type DataSource =
   | "serpapi_live"
   | "mixed_live";
 
-export type LegPricingSource = "estimates" | "duffel_live" | "serpapi_live";
+export type LegPricingSource =
+  | "estimates"
+  | "last_seen"
+  | "duffel_live"
+  | "serpapi_live";
+
+/** A real fare from an earlier lookup, not checked just now. */
+export interface LastSeenFare {
+  age: string;
+  lowGbp: number;
+  highGbp: number;
+  checks: number;
+  /** Month calendar lookups give a price but no flight times. */
+  hasTimes: boolean;
+}
 
 export type LiveLegStatus = "live" | "no_direct_found" | "unavailable";
 
@@ -179,6 +193,7 @@ export interface FlightLegOption {
   priceLevel?: PriceLevel;
   typicalPriceRangeGbp?: [number, number];
   liveCheckedAtIso?: string;
+  lastSeen?: LastSeenFare;
 }
 
 export interface FlightPairing {
@@ -248,6 +263,7 @@ export interface LiveLegOverride {
   typicalPriceRangeGbp?: [number, number];
   checkedAtIso: string;
   reason?: string;
+  lastSeen?: LastSeenFare;
 }
 
 export interface LiveCalendarEntry {

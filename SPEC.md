@@ -75,6 +75,8 @@ Before pushing any changes:
 - `src/lib/providers/serpApiAdapter.ts` & `src/lib/providers/cachedSerpApi.ts`: Pure SerpApi Google Flights & Calendar provider (parses `best_flights` + `other_flights` for Ryanair/ULCCs, `price_insights`, and `account.json` quota) plus Vercel Runtime Cache `'use cache: remote'` wrapper.
 - `src/lib/providers/duffelAdapter.ts`: Optional Duffel adapter preserved alongside SerpApi.
 
+- `src/lib/fareHistory.ts` (SQL and mapping), `src/lib/fareHistoryDb.ts` (Neon connection), `src/app/api/last-seen/route.ts` (read endpoint), `db/schema.sql` (applied by `scripts/migrate.mjs` on every build).
+
 ### UI Components (`src/components/` + `src/app/`)
 - `src/app/layout.tsx`, `src/app/page.tsx`, `src/app/globals.css`, `src/app/icon.svg`
 - `src/components/PlannerClient.tsx` / `PlannerClient.module.css`

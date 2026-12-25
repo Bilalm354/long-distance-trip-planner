@@ -30,6 +30,7 @@ import {
 } from "@/lib/liveOverlay";
 import type { LiveCalendarTravelerResult } from "@/lib/priceMatrix";
 import { searchMeetupTrips } from "@/lib/searchEngine";
+import { DEMO_TRAVELERS, isDemoTrip } from "@/lib/demoTrip";
 import {
   decodeSearchQueryFromParams,
   encodeSearchQueryToParams,
@@ -144,6 +145,9 @@ export function PlannerClient({
   const [liveOverrides, setLiveOverrides] = useState<
     Record<string, LiveLegOverride>
   >({});
+  const [lastSeenFares, setLastSeenFares] = useState<
+    Record<string, LiveLegOverride>
+  >({});
   const [checkingSlugs, setCheckingSlugs] = useState<Record<string, boolean>>(
     {}
   );
@@ -176,6 +180,9 @@ export function PlannerClient({
   const [activePairingIdOverride, setActivePairingIdOverride] = useState<
     string | undefined
   >(undefined);
+  const [queryBeforeDemo, setQueryBeforeDemo] = useState<SearchQuery | null>(
+    null
+  );
   const [boardOpen, setBoardOpen] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
@@ -204,16 +211,45 @@ export function PlannerClient({
     referenceIso,
   ]);
 
+  // Fares checked just now win over fares remembered from earlier lookups.
+  const knownFares = useMemo(
+    () => ({ ...lastSeenFares, ...liveOverrides }),
+    [lastSeenFares, liveOverrides]
+  );
+
   const response = useMemo(
     () =>
       applyLiveOverridesToResponse(
         baseResponse,
-        liveOverrides,
+        knownFares,
         query.sortBy,
         query.directOnly
       ),
-    [baseResponse, liveOverrides, query.sortBy, query.directOnly]
+    [baseResponse, knownFares, query.sortBy, query.directOnly]
   );
+
+  const lastSeenUrl = useMemo(() => {
+    const origins = new Set(query.travelers.map((t) => t.airportCode));
+    const trips = new Set(
+      baseResponse.matches.map((m) => `${m.departDate}_${m.returnDate}`)
+    );
+    if (trips.size === 0) return null;
+    return `/api/last-seen?origins=${[...origins].sort().join(",")}&trips=${[...trips].sort().join(",")}`;
+  }, [query.travelers, baseResponse.matches]);
+
+  useEffect(() => {
+    if (!lastSeenUrl) return;
+    const controller = new AbortController();
+    fetch(lastSeenUrl, { signal: controller.signal })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: { overrides: Record<string, LiveLegOverride> } | null) => {
+        if (data) setLastSeenFares((prev) => ({ ...prev, ...data.overrides }));
+      })
+      .catch(() => {
+        // Estimates stay on screen if history is unreachable
+      });
+    return () => controller.abort();
+  }, [lastSeenUrl]);
 
   const urlDestSlug = useMemo(
     () => extractDestSlugFromParams(urlSearch),
@@ -231,7 +267,7 @@ export function PlannerClient({
     ) {
       return applyLiveOverridesToMatch(
         savedOpenedMatch,
-        liveOverrides,
+        knownFares,
         query.directOnly
       );
     }
@@ -244,7 +280,7 @@ export function PlannerClient({
     targetDrawerSlug,
     savedOpenedMatch,
     response.matches,
-    liveOverrides,
+    knownFares,
     query.directOnly,
   ]);
 
@@ -274,6 +310,21 @@ export function PlannerClient({
     },
     [syncUrl, targetDrawerSlug, query.departDate]
   );
+
+  const isDemo = isDemoTrip(query.travelers);
+
+  function handleToggleDemo() {
+    if (isDemo) {
+      runSearch(queryBeforeDemo ?? initialQuery);
+    } else {
+      setQueryBeforeDemo(query);
+      runSearch({
+        ...initialQuery,
+        currency: query.currency,
+        travelers: DEMO_TRAVELERS,
+      });
+    }
+  }
 
   // Discover configured live provider + 0-credit quota on mount
   useEffect(() => {
@@ -863,6 +914,9 @@ export function PlannerClient({
           matches={response.matches}
           currency={query.currency}
           onOpenDetail={handleOpenDetail}
+          travelerCount={query.travelers.length}
+          isDemo={isDemo}
+          onToggleDemo={handleToggleDemo}
         />
 
         {/* Search & Filter Studio */}

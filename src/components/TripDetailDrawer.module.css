@@ -552,6 +552,7 @@
 }
 
 .estTag,
+.seenTag,
 .liveTag {
   font-size: 0.68rem;
   font-weight: 700;
@@ -559,6 +560,11 @@
   letter-spacing: 0.03em;
   padding: 2px 6px;
   border-radius: 5px;
+}
+
+.seenTag {
+  background-color: var(--accent-tint);
+  color: var(--accent);
 }
 
 .estTag {
@@ -1041,3 +1047,9 @@
   }
 }
 
+
+.seenHint {
+  margin-top: 6px;
+  font-size: 0.8125rem;
+  color: var(--text-slate);
+}

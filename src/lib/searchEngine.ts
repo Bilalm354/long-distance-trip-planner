@@ -376,18 +376,32 @@ export function pickHotelForTier(
   return dest.hotels[0];
 }
 
+/** Points a trip loses, out of 100. Also shown on the How it works page. */
+export function getMatchScorePenalties(
+  combinedTotalGbp: number,
+  nights: number,
+  pairing: FlightPairing
+) {
+  return {
+    cost: (combinedTotalGbp / Math.max(1, nights)) * 0.16,
+    arrivalGap: pairing.arrivalGapMinutes * 0.08,
+    splitAirport: pairing.sameAirport ? 0 : 14,
+    unevenFlights: pairing.durationFairnessMins * 0.04,
+  };
+}
+
 export function computeDestinationMatchScore(
   combinedTotalGbp: number,
   nights: number,
   pairing: FlightPairing
 ): number {
-  const perNightTotal = combinedTotalGbp / Math.max(1, nights);
+  const lost = getMatchScorePenalties(combinedTotalGbp, nights, pairing);
   const raw =
     100 -
-    perNightTotal * 0.16 -
-    pairing.arrivalGapMinutes * 0.08 -
-    (pairing.sameAirport ? 0 : 14) -
-    pairing.durationFairnessMins * 0.04;
+    lost.cost -
+    lost.arrivalGap -
+    lost.splitAirport -
+    lost.unevenFlights;
   return Math.max(15, Math.min(99, Math.round(raw)));
 }
 
