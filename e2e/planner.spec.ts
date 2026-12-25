@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { DESTINATIONS } from "../src/data/destinations";
 
 const DEMO = "/?t=Maya:MAN:underseat,Leo:DUB:underseat,Anna:RIX:underseat";
 
@@ -65,4 +66,36 @@ test("no page scrolls sideways", async ({ page }) => {
     );
     expect(overflow, path).toBeLessThanOrEqual(0);
   }
+});
+
+test("the map shows the real total once every flight has a recent fare", async ({ page }) => {
+  await page.route("**/api/saved-fares?*", async (route) => {
+    const month = new URL(route.request().url()).searchParams.get("month")!;
+    // Every weekend and city, so the test holds whatever ranks first today.
+    const airports = [...new Set(DESTINATIONS.flatMap((d) => d.airportCodes))];
+    const fares = [];
+    for (let day = 1; day <= 31; day++) {
+      const depart = new Date(`${month}-01T00:00:00Z`);
+      depart.setUTCDate(day);
+      if (depart.getUTCDay() !== 5) continue;
+      const ret = new Date(depart);
+      ret.setUTCDate(day + 3);
+      for (const originCode of ["MAN", "DUB", "RIX"]) {
+        for (const destAirportCode of airports) {
+          fares.push({
+            originCode,
+            destAirportCode,
+            departDate: depart.toISOString().slice(0, 10),
+            returnDate: ret.toISOString().slice(0, 10),
+            priceGbp: 100,
+            seenAtIso: new Date(Date.now() - 2 * 86_400_000).toISOString(),
+          });
+        }
+      }
+    }
+    await route.fulfill({ json: { fares } });
+  });
+  await page.goto(DEMO);
+  await expect(page.getByText("real fares + est. hotel")).toBeVisible();
+  await expect(page.getByText(/Fares seen 2 days ago\. Our estimate was £\d/)).toBeVisible();
 });

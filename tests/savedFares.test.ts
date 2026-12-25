@@ -9,9 +9,11 @@ import {
 import {
   formatSeenAgo,
   formatSeenAgoShort,
+  getSavedTripTotal,
   mergeLiveOverrides,
   mergeSavedFareRows,
 } from "@/lib/savedFares";
+import { searchMeetupTrips } from "@/lib/searchEngine";
 import type { SavedFareMap } from "@/lib/types";
 
 const NOW = Date.parse("2026-12-25T12:00:00Z");
@@ -131,5 +133,43 @@ describe("saved fares in the weekend matrix", () => {
       [keyFor(first)]: { priceGbp: 11, seenAtIso: "2026-12-24T00:00:00.000Z" },
     }).cells.filter((c) => c.departDate !== target.departDate);
     expect(others.every((c) => c.dataSource === "estimates")).toBe(true);
+  });
+});
+
+describe("trip total from saved fares", () => {
+  const match = searchMeetupTrips(
+    buildDefaultSearchQuery("2026-12-25"),
+    "2026-12-25"
+  ).matches.find((m) => !m.destination.homeVisitAirportCode)!;
+  const legs = match.bestPairing.legs;
+  const fares = (seen: string[]): SavedFareMap =>
+    Object.fromEntries(
+      seen.map((seenAtIso, i) => [
+        makeLiveLegKey(
+          legs[i].originCode,
+          legs[i].destAirportCode,
+          match.departDate,
+          match.returnDate,
+          true
+        ),
+        { priceGbp: 100, seenAtIso },
+      ])
+    );
+  const recent = "2026-12-24T12:00:00Z";
+  const older = "2026-12-22T12:00:00Z";
+
+  it("adds bags and hotel to the real fares and quotes the oldest check", () => {
+    const hotel = match.combinedTotalGbp - match.bestPairing.combinedFlightCostGbp;
+    const bags = legs.reduce((sum, l) => sum + l.baggageFeeGbp, 0);
+    expect(getSavedTripTotal(match, fares([recent, older]), true, NOW)).toEqual({
+      totalGbp: hotel + bags + 200,
+      seenAtIso: older,
+    });
+  });
+
+  it("needs a recent fare for every flight", () => {
+    const stale = "2026-12-10T12:00:00Z";
+    expect(getSavedTripTotal(match, fares([recent]), true, NOW)).toBeNull();
+    expect(getSavedTripTotal(match, fares([recent, stale]), true, NOW)).toBeNull();
   });
 });

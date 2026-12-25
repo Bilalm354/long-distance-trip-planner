@@ -2,5 +2,12 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": "nextjs",
   "buildCommand": "npm run db:migrate && npm run build",
-  "regions": ["lhr1"]
+  "regions": ["lhr1"],
+  "schedules": {
+    "demo-fares": {
+      "path": "/api/cron/demo-fares",
+      "schedule": "10 1 * * 4",
+      "requestMethod": "GET"
+    }
+  }
 }

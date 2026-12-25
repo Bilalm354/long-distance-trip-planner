@@ -914,6 +914,9 @@ export function PlannerClient({
           travelerCount={query.travelers.length}
           isDemo={isDemo}
           onToggleDemo={handleToggleDemo}
+          directOnly={query.directOnly}
+          savedFares={savedFares}
+          savedFaresNowMs={savedFaresNowMs}
         />
 
         {/* Search & Filter Studio */}

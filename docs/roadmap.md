@@ -11,6 +11,7 @@ Decided with the owner. Priority when choices conflict: impress a recruiter in t
 5. **How it works page and demo trip.** `/how-it-works` runs the real ranking code for its worked example. The demo is three friends (`src/lib/demoTrip.ts`).
 6. **Share previews.** Trip links show their city, price and map in chat apps (`src/lib/sharePreview.ts`, `/api/og`).
 7. **Browser tests in CI.** Playwright on phone and desktop sizes against a production build (`e2e/`).
+8. **Weekly demo fares.** A Vercel schedule checks the demo trip's top city every Thursday, when its dates move on, for 3 searches (`/api/cron/demo-fares`). The map shows the real total when every flight has a fare seen in the last 8 days.
 
 ## Undecided
 

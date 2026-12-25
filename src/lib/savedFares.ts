@@ -1,5 +1,10 @@
 import { makeLiveLegKey } from "@/lib/liveOverlay";
-import type { LiveLegOverride, SavedFare, SavedFareMap } from "@/lib/types";
+import type {
+  DestinationMatch,
+  LiveLegOverride,
+  SavedFare,
+  SavedFareMap,
+} from "@/lib/types";
 
 /** One saved fare as the API returns it. */
 export interface SavedFareRow extends SavedFare {
@@ -78,4 +83,44 @@ export function mergeLiveOverrides(
     }
   }
   return next;
+}
+
+/** Older fares than this say little about today's price. */
+const RECENT_FARE_MS = 8 * DAY_MS;
+
+/**
+ * The trip's total using real saved fares, or null unless every flight has a
+ * recent one. The hotel stays an estimate.
+ */
+export function getSavedTripTotal(
+  match: DestinationMatch,
+  fares: SavedFareMap,
+  directOnly: boolean,
+  nowMs: number
+): { totalGbp: number; seenAtIso: string } | null {
+  let totalGbp =
+    match.combinedTotalGbp - match.bestPairing.combinedFlightCostGbp;
+  let seenAtIso: string | null = null;
+  for (const leg of match.bestPairing.legs) {
+    if (leg.isHomeBaseZeroFlight) continue;
+    const saved =
+      fares[
+        makeLiveLegKey(
+          leg.originCode,
+          leg.destAirportCode,
+          match.departDate,
+          match.returnDate,
+          directOnly
+        )
+      ];
+    if (!saved || nowMs - Date.parse(saved.seenAtIso) > RECENT_FARE_MS) {
+      return null;
+    }
+    totalGbp += saved.priceGbp + leg.baggageFeeGbp;
+    // Quote the oldest check, so the label never flatters the price.
+    if (!seenAtIso || Date.parse(saved.seenAtIso) < Date.parse(seenAtIso)) {
+      seenAtIso = saved.seenAtIso;
+    }
+  }
+  return seenAtIso ? { totalGbp, seenAtIso } : null;
 }
