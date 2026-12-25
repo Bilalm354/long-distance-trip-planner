@@ -1,5 +1,7 @@
 # TwoWay: Long-Distance Meetup Trip Planner
 
+[![CI](https://github.com/Bilalm354/long-distance-trip-planner/actions/workflows/ci.yml/badge.svg)](https://github.com/Bilalm354/long-distance-trip-planner/actions/workflows/ci.yml)
+
 **▶ Live: [long-distance-trip-planner.vercel.app](https://long-distance-trip-planner.vercel.app)** (no sign-up)
 
 A trip planner for couples and friends who live in different countries. Instead of opening Skyscanner, Google Flights and Booking.com once per person and comparing in a spreadsheet, TwoWay ranks meetup cities by the **real combined cost**: every traveller's return flight, their bag fees and one shared hotel. It also lines up arrival times, warns about split-airport traps, and links straight to the booking pages.
@@ -51,8 +53,11 @@ npm install
 npm run dev     # http://localhost:3000
 npm test        # Vitest
 npm run lint
+npm run typecheck
 npm run build
 ```
+
+GitHub Actions runs lint, typecheck, tests and build on every pull request and on `main`. It has no API keys, so it never spends live searches.
 
 Live fares are optional. Copy `.env.example` to `.env.local` and set `SERPAPI_API_KEY` (free at serpapi.com). `DUFFEL_ACCESS_TOKEN` enables the older Duffel provider instead.
 
