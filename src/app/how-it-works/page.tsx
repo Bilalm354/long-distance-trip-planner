@@ -212,6 +212,14 @@ export default async function HowItWorksPage() {
               </dd>
             </div>
             <div>
+              <dt>Voting without names</dt>
+              <dd>
+                A shared vote stores a random code, which traveller voted and
+                the city. Names stay in the link. The catch is trust: anyone
+                with the link can vote as anyone on it.
+              </dd>
+            </div>
+            <div>
               <dt>Logic apart from the screen</dt>
               <dd>
                 Ranking, sharing and cost splitting are plain TypeScript

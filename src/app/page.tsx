@@ -6,6 +6,7 @@ import { PlannerClient } from "@/components/PlannerClient";
 import { buildDefaultSearchQuery } from "@/lib/defaultQuery";
 import { searchMeetupTrips } from "@/lib/searchEngine";
 import { getSharePreview } from "@/lib/sharePreview";
+import { isRoomId } from "@/lib/tripVotes";
 
 /** A shared trip link previews its own city, price and map in chat apps. */
 export async function generateMetadata({
@@ -21,9 +22,12 @@ export async function generateMetadata({
   const todayIso = new Date().toISOString().slice(0, 10);
   const preview = getSharePreview(params.toString(), todayIso);
   if (!preview) return {};
+  const title = isRoomId(params.get("room"))
+    ? "Vote on where we should meet"
+    : preview.title;
   return {
     openGraph: {
-      title: preview.title,
+      title,
       description: preview.description,
       type: "website",
       siteName: "TwoWay",

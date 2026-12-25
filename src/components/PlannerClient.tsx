@@ -20,6 +20,7 @@ import { Header } from "@/components/Header";
 import { MeetingMapHero } from "@/components/MeetingMapHero";
 import { SearchSummary } from "@/components/SearchSummary";
 import { ShortlistDrawer } from "@/components/ShortlistDrawer";
+import { StartTripVote, TripVote } from "@/components/TripVote";
 import { TripDetailDrawer } from "@/components/TripDetailDrawer";
 import { WeekendPriceMatrix } from "@/components/WeekendPriceMatrix";
 import { buildDefaultSearchQuery } from "@/lib/defaultQuery";
@@ -29,6 +30,12 @@ import {
   makeLiveLegKey,
 } from "@/lib/liveOverlay";
 import type { LiveCalendarTravelerResult } from "@/lib/priceMatrix";
+import {
+  extractRoomIdFromParams,
+  findAgreedCity,
+  isSameTrip,
+} from "@/lib/tripVotes";
+import { useRoomVotes } from "@/lib/useRoomVotes";
 import { useSavedFares } from "@/lib/useSavedFares";
 import { searchMeetupTrips } from "@/lib/searchEngine";
 import { DEMO_TRAVELERS, isDemoTrip } from "@/lib/demoTrip";
@@ -181,6 +188,11 @@ export function PlannerClient({
   const [queryBeforeDemo, setQueryBeforeDemo] = useState<SearchQuery | null>(
     null
   );
+  // undefined = read from URL ?room=, null = left the vote
+  const [roomOverride, setRoomOverride] = useState<string | null | undefined>(
+    undefined
+  );
+  const [isStartingVote, setIsStartingVote] = useState(false);
   const [boardOpen, setBoardOpen] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
@@ -280,14 +292,29 @@ export function PlannerClient({
     for (const month of visibleMonths.split(",")) loadSavedFaresMonth(month);
   }, [visibleMonths, loadSavedFaresMonth]);
 
+  const roomId =
+    roomOverride === undefined
+      ? extractRoomIdFromParams(urlSearch)
+      : roomOverride;
+  const room = useRoomVotes(roomId);
+  const agreedSlug = roomId
+    ? findAgreedCity(
+        room.votes,
+        response.matches.map((m) => m.destination.slug),
+        query.travelers.length
+      )
+    : null;
+
   const syncUrl = useCallback(
     (nextQuery: SearchQuery, slug: string | null) => {
-      if (typeof window !== "undefined") {
-        const encoded = encodeSearchQueryToParams(nextQuery, slug);
-        window.history.replaceState(null, "", `?${encoded}`);
-      }
+      // Votes are about this trip, so changing the trip leaves the room.
+      const nextRoom =
+        roomId && isSameTrip(query, nextQuery) ? roomId : null;
+      if (nextRoom !== roomId) setRoomOverride(nextRoom);
+      const encoded = encodeSearchQueryToParams(nextQuery, slug, nextRoom);
+      window.history.replaceState(null, "", `?${encoded}`);
     },
-    []
+    [roomId, query]
   );
 
   const runSearch = useCallback(
@@ -379,6 +406,53 @@ export function PlannerClient({
 
   function handleCurrencyChange(currency: Currency) {
     runSearch({ ...query, currency });
+  }
+
+  async function handleStartVote() {
+    setIsStartingVote(true);
+    try {
+      const res = await fetch("/api/rooms", { method: "POST" });
+      const payload = (await res.json().catch(() => null)) as {
+        id?: string;
+        error?: string;
+      } | null;
+      if (!res.ok || !payload?.id) {
+        showToast(payload?.error ?? "Couldn't start a vote right now");
+        return;
+      }
+      setRoomOverride(payload.id);
+      const encoded = encodeSearchQueryToParams(query, null, payload.id);
+      window.history.replaceState(null, "", `?${encoded}`);
+    } catch {
+      showToast("Couldn't start a vote. Check your connection.");
+    } finally {
+      setIsStartingVote(false);
+    }
+  }
+
+  function handleLeaveVote() {
+    setRoomOverride(null);
+    const encoded = encodeSearchQueryToParams(query, targetDrawerSlug);
+    window.history.replaceState(null, "", `?${encoded}`);
+  }
+
+  /** Resolves to true when the link was copied, not handed to a share sheet. */
+  async function handleShareVote(): Promise<boolean> {
+    const encoded = encodeSearchQueryToParams(query, null, roomId);
+    const url = `${window.location.origin}${window.location.pathname}?${encoded}`;
+    try {
+      if (navigator.share && matchMedia("(pointer: coarse)").matches) {
+        await navigator.share({ title: "Where should we meet?", url });
+        return false;
+      }
+      await navigator.clipboard.writeText(url);
+      return true;
+    } catch (err) {
+      if (!(err instanceof DOMException && err.name === "AbortError")) {
+        showToast("Couldn't share. Copy the page address instead.");
+      }
+      return false;
+    }
   }
 
   const serpApiEnabled = liveProviderInfo?.provider === "serpapi";
@@ -821,7 +895,7 @@ export function PlannerClient({
 
   async function handleCopyShareLink(slug: string) {
     try {
-      const encoded = encodeSearchQueryToParams(query, slug);
+      const encoded = encodeSearchQueryToParams(query, slug, roomId);
       const url = `${window.location.origin}${window.location.pathname}?${encoded}`;
       window.history.replaceState(null, "", `?${encoded}`);
       await navigator.clipboard.writeText(url);
@@ -917,6 +991,7 @@ export function PlannerClient({
           directOnly={query.directOnly}
           savedFares={savedFares}
           savedFaresNowMs={savedFaresNowMs}
+          agreedSlug={agreedSlug}
         />
 
         {/* Search & Filter Studio */}
@@ -925,6 +1000,36 @@ export function PlannerClient({
           referenceIso={referenceIso}
           onChange={runSearch}
         />
+
+        {roomId ? (
+          <TripVote
+            key={roomId}
+            roomId={roomId}
+            travelers={query.travelers}
+            matches={response.matches}
+            agreed={
+              response.matches.find((m) => m.destination.slug === agreedSlug) ??
+              null
+            }
+            votes={room.votes}
+            status={room.status}
+            currency={query.currency}
+            directOnly={query.directOnly}
+            savedFares={savedFares}
+            savedFaresNowMs={savedFaresNowMs}
+            onVote={room.vote}
+            onShare={handleShareVote}
+            onLeave={handleLeaveVote}
+            onOpenDetail={handleOpenDetail}
+          />
+        ) : (
+          response.matches.length > 1 && (
+            <StartTripVote
+              isStarting={isStartingVote}
+              onStart={handleStartVote}
+            />
+          )
+        )}
 
         {/* Results Meta & Live Actions Bar */}
         <div className={styles.resultsBar}>

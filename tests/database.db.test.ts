@@ -1,5 +1,11 @@
 import { execFileSync } from "node:child_process";
 import { Client } from "pg";
+import {
+  createRoom,
+  DAILY_ROOM_LIMIT,
+  getRoomVotes,
+  saveRoomVote,
+} from "@/lib/tripRooms";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import {
   getLatestSavedFares,
@@ -10,7 +16,7 @@ import {
 // Runs against a throwaway local Postgres only, never the real database.
 const url = process.env.TEST_DATABASE_URL;
 
-describe.skipIf(!url)("fare history database", () => {
+describe.skipIf(!url)("database", () => {
   const migrate = () =>
     execFileSync("node", ["scripts/migrate.mjs"], {
       env: { ...process.env, DATABASE_URL: url },
@@ -26,7 +32,7 @@ describe.skipIf(!url)("fare history database", () => {
     client = new Client({ connectionString: url });
     await client.connect();
     await client.query(
-      "drop table if exists fare_observations, schema_migrations"
+      "drop table if exists fare_observations, room_votes, trip_rooms, schema_migrations"
     );
   });
 
@@ -73,5 +79,45 @@ describe.skipIf(!url)("fare history database", () => {
       },
     ]);
     expect(await getLatestSavedFares(["RIX"], "2027-02", true)).toEqual([]);
+  });
+
+  it("keeps each room's votes, and forgets a like that is taken back", async () => {
+    const room = (await createRoom())!;
+    const other = (await createRoom())!;
+    expect(room).toMatch(/^[a-z2-9]{10}$/);
+    expect(await getRoomVotes(room)).toEqual([]);
+
+    await saveRoomVote(room, { voter: 0, slug: "prague" }, true);
+    await saveRoomVote(room, { voter: 0, slug: "prague" }, true);
+    await saveRoomVote(room, { voter: 1, slug: "prague" }, true);
+    await saveRoomVote(room, { voter: 1, slug: "alicante" }, true);
+    await saveRoomVote(room, { voter: 0, slug: "prague" }, false);
+    expect(await getRoomVotes(room)).toEqual([
+      { voter: 1, slug: "alicante" },
+      { voter: 1, slug: "prague" },
+    ]);
+    expect(await getRoomVotes(other)).toEqual([]);
+  });
+
+  it("never creates a room by voting in one that doesn't exist", async () => {
+    await saveRoomVote("aaaaaaaaaa", { voter: 0, slug: "prague" }, true);
+    expect(await getRoomVotes("aaaaaaaaaa")).toBeNull();
+  });
+
+  it("deletes old rooms with their votes, and caps new ones a day", async () => {
+    const old = (await createRoom())!;
+    await saveRoomVote(old, { voter: 0, slug: "prague" }, true);
+    await client.query(
+      "update trip_rooms set created_at = now() - interval '91 days' where id = $1",
+      [old]
+    );
+    await createRoom();
+    expect(await getRoomVotes(old)).toBeNull();
+
+    await client.query(
+      "insert into trip_rooms (id) select 'b' || translate(lpad(n::text, 9, '0'), '01', 'xy') from generate_series(1, $1::int) n",
+      [DAILY_ROOM_LIMIT]
+    );
+    expect(await createRoom()).toBeNull();
   });
 });

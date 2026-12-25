@@ -1,4 +1,4 @@
-import { Pool } from "pg";
+import { getPool } from "@/lib/db";
 import type { SavedFareRow } from "@/lib/savedFares";
 import { addDaysIso } from "@/lib/searchEngine";
 
@@ -13,25 +13,8 @@ export interface FareObservation {
   seenAtIso: string;
 }
 
-let pool: Pool | null = null;
-
 export function isFareHistoryConfigured(): boolean {
   return Boolean(process.env.DATABASE_URL);
-}
-
-function getPool(): Pool {
-  if (!pool) {
-    pool = new Pool({
-      connectionString: process.env.DATABASE_URL,
-      max: 3,
-      idleTimeoutMillis: 5_000,
-      connectionTimeoutMillis: 8_000,
-      query_timeout: 8_000,
-    });
-    // An idle connection dropped by the server must not crash the process.
-    pool.on("error", () => {});
-  }
-  return pool;
 }
 
 function logFailure(action: string, err: unknown): void {
