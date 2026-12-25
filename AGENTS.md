@@ -25,6 +25,10 @@ Price history lives in a free-tier Neon Postgres (`DATABASE_URL`): `fare_observa
 - Free tier only. Ask before anything that costs money.
 - Reading saved fares must never call SerpApi.
 
+## Deploys
+
+Vercel's Hobby plan allows 100 deployments a day, shared by every project on the `bilal-and-haffi` team, and every push to a branch uses one. Once they are used up, nothing reaches production for up to 24 hours, so batch commits before pushing. Dependabot branches skip previews (`vercel.json`): rely on CI for them, or push the changes to a normal branch to get a preview.
+
 ## Working with the owner
 
 Applies to any agent (Claude Code, Antigravity, others). The owner works from a phone.
