@@ -45,6 +45,7 @@ function formatDuration(mins: number): string {
   if (mins === 0) return "Local";
   const h = Math.floor(mins / 60);
   const m = mins % 60;
+  if (h === 0) return `${m}m`;
   return `${h}h ${String(m).padStart(2, "0")}m`;
 }
 
@@ -251,7 +252,7 @@ export function DestinationCard({
               <span>
                 {bestPairing.arrivalGapMinutes === 0
                   ? `Same airport (${bestPairing.arrivalAirports[0]})`
-                  : `Land ${bestPairing.arrivalGapMinutes}m apart · ${bestPairing.arrivalAirports[0]}`}
+                  : `Land ${formatDuration(bestPairing.arrivalGapMinutes)} apart · ${bestPairing.arrivalAirports[0]}`}
               </span>
             </span>
           ) : (
@@ -259,7 +260,7 @@ export function DestinationCard({
               <AlertTriangle size={14} />
               <span>
                 Split airports ({bestPairing.arrivalAirports.join(" & ")}) ·{" "}
-                {bestPairing.arrivalGapMinutes}m gap
+                {formatDuration(bestPairing.arrivalGapMinutes)} gap
               </span>
             </span>
           )}

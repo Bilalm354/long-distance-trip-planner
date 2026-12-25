@@ -1,6 +1,7 @@
 "use client";
 
 import { ArrowRight, Plane } from "lucide-react";
+import Link from "next/link";
 import { useState, type CSSProperties } from "react";
 import { EUROPE_BORDERS, EUROPE_LAND } from "@/data/europeMap";
 import { formatMoney } from "@/lib/currency";
@@ -18,7 +19,12 @@ interface MeetingMapHeroProps {
   matches: DestinationMatch[];
   currency: Currency;
   onOpenDetail: (match: DestinationMatch) => void;
+  travelerCount: number;
+  isDemo: boolean;
+  onToggleDemo: () => void;
 }
+
+const HOMES: Record<number, string> = { 2: "Two", 3: "Three", 4: "Four" };
 
 const MAX_CITIES = 5;
 
@@ -42,6 +48,9 @@ export function MeetingMapHero({
   matches,
   currency,
   onOpenDetail,
+  travelerCount,
+  isDemo,
+  onToggleDemo,
 }: MeetingMapHeroProps) {
   const [pickedSlug, setPickedSlug] = useState<string | null>(null);
 
@@ -58,13 +67,27 @@ export function MeetingMapHero({
     <section className={styles.hero} aria-label="Where to meet">
       <div className={styles.copy}>
         <h1 className={styles.headline}>
-          Two homes.
+          {HOMES[travelerCount] ?? "Two"} homes.
           <br />
           One place to meet.
         </h1>
         <p className={styles.lede}>
-          See which city is cheapest for both of you, flights and hotel included.
+          See which city is cheapest for {travelerCount > 2 ? "all" : "both"} of
+          you, flights and hotel included.
         </p>
+        <div className={styles.copyLinks}>
+          <button
+            id="demo-trip-btn"
+            type="button"
+            className={styles.demoBtn}
+            onClick={onToggleDemo}
+          >
+            {isDemo ? "Exit demo" : "Try a demo trip"}
+          </button>
+          <Link href="/how-it-works" className={styles.howLink}>
+            How it works
+          </Link>
+        </div>
       </div>
 
       <div className={styles.map}>

@@ -46,6 +46,38 @@
   color: var(--text-slate);
 }
 
+.copyLinks {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  margin-top: 16px;
+}
+
+.demoBtn {
+  min-height: 44px;
+  padding: 0 18px;
+  border: 1.5px solid var(--meet);
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--text-ink);
+  font-size: 0.9rem;
+  font-weight: 600;
+  transition: background-color 140ms ease, color 140ms ease;
+}
+
+.demoBtn:hover {
+  background: var(--meet);
+  color: #ffffff;
+}
+
+.howLink {
+  padding: 11px 0;
+  font-size: 0.9rem;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
 /* Map */
 .map {
   grid-area: map;
